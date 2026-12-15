@@ -175,7 +175,9 @@ public final class FarmListener implements Listener {
         }
 
         FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
-        if (!plugin.plots().isInsidePlot(profile, block.getLocation())) {
+        // Wheat occupies the block above its Farmland. Check the soil position
+        // so the crop belongs to the same 5x5 plot column.
+        if (!plugin.plots().isInsidePlot(profile, block.getLocation().subtract(0, 1, 0))) {
             event.setCancelled(true);
             player.sendMessage(Component.text("You can only harvest crops on your own farm plot.", NamedTextColor.RED));
             return;
