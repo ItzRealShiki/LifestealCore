@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class ProfileStore {
-
     private final RaftSurvivalPlugin plugin;
     private final File file;
     private final Map<UUID, PlayerProfile> cache = new HashMap<>();
@@ -30,18 +29,16 @@ public final class ProfileStore {
 
     public synchronized PlayerProfile getOrCreate(UUID uuid) {
         PlayerProfile cached = cache.get(uuid);
-        if (cached != null) {
-            return cached;
-        }
+        if (cached != null) return cached;
 
         String path = "players." + uuid;
         PlayerProfile profile;
-
         if (data.contains(path)) {
             profile = new PlayerProfile(
                     data.getInt(path + ".origin-x"),
                     data.getInt(path + ".origin-z"),
                     data.getInt(path + ".thirst", 100),
+                    data.getInt(path + ".hunger", 100),
                     data.getInt(path + ".raft-blocks", 0),
                     data.getBoolean(path + ".started", false)
             );
@@ -51,30 +48,25 @@ public final class ProfileStore {
             int columns = 64;
             int originX = (index % columns) * spacing;
             int originZ = (index / columns) * spacing;
-
-            profile = new PlayerProfile(originX, originZ, 100, 0, false);
+            profile = new PlayerProfile(originX, originZ, 100, 100, 0, false);
             data.set("meta.next-index", index + 1);
         }
-
         cache.put(uuid, profile);
         return profile;
     }
 
     public synchronized void save() {
-        if (data == null) {
-            return;
-        }
-
+        if (data == null) return;
         for (Map.Entry<UUID, PlayerProfile> entry : cache.entrySet()) {
             String path = "players." + entry.getKey();
             PlayerProfile profile = entry.getValue();
             data.set(path + ".origin-x", profile.getOriginX());
             data.set(path + ".origin-z", profile.getOriginZ());
             data.set(path + ".thirst", profile.getThirst());
+            data.set(path + ".hunger", profile.getHunger());
             data.set(path + ".raft-blocks", profile.getRaftBlocks());
             data.set(path + ".started", profile.hasStarted());
         }
-
         try {
             data.save(file);
         } catch (IOException exception) {
