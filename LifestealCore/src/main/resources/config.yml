@@ -47,6 +47,30 @@ sell-prices:
   DIAMOND_SWORD:
     currency: money
     price: 500.0
+  WHEAT:
+    currency: money
+    price: 2.0
+  CARROT:
+    currency: money
+    price: 2.0
+  POTATO:
+    currency: money
+    price: 2.0
+  BEETROOT:
+    currency: money
+    price: 2.0
+  IRON_INGOT:
+    currency: money
+    price: 25.0
+  GOLD_INGOT:
+    currency: money
+    price: 50.0
+  DIAMOND:
+    currency: money
+    price: 250.0
+  NETHERITE_INGOT:
+    currency: money
+    price: 2500.0
 
 sounds:
   success: "entity.player.levelup"

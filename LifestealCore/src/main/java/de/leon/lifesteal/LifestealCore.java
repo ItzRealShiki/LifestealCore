@@ -31,6 +31,12 @@ import de.leon.lifesteal.data.Database;
 import de.leon.lifesteal.data.Migration;
 import de.leon.lifesteal.economy.EcoCommands;
 import de.leon.lifesteal.economy.EconomyManager;
+import de.leon.lifesteal.economy.WorthManager;
+import de.leon.lifesteal.guild.GuildManager;
+import de.leon.lifesteal.dungeon.DungeonManager;
+import de.leon.lifesteal.duel.DuelManager;
+import de.leon.lifesteal.manage.ServerManageCommand;
+import de.leon.lifesteal.world.WorldResetManager;
 import de.leon.lifesteal.gui.ChatInput;
 import de.leon.lifesteal.gui.MenuListener;
 import de.leon.lifesteal.itemedit.ItemEditManager;
@@ -96,6 +102,12 @@ public final class LifestealCore extends JavaPlugin {
     private KothManager koth;
     private AntiCheatModule antiCheatModule;
     private ManageManager manage;
+    private WorthManager worth;
+    private GuildManager guilds;
+    private DungeonManager dungeons;
+    private DuelManager duels;
+    private ServerManageCommand manageDashboard;
+    private WorldResetManager worldResetManager;
 
     public static LifestealCore get() {
         return instance;
@@ -196,6 +208,38 @@ public final class LifestealCore extends JavaPlugin {
         command("pay", eco.pay());
         command("bal", eco.bal());
         command("eco", eco.eco());
+        command("rubies", eco.rubies());
+        command("payrubies", eco.payRubies());
+
+        worth = new WorthManager(this);
+        listen(worth);
+        command("worth", worth.command());
+
+        guilds = isModuleEnabled("guilds") || isModuleEnabled("dungeons") || isModuleEnabled("duels")
+                ? new GuildManager(this, economy) : null;
+        if (guilds != null && isModuleEnabled("guilds")) command("guild", guilds.command(null));
+        else disabled("guild");
+
+        if (isModuleEnabled("dungeons")) {
+            dungeons = new DungeonManager(this, economy, guilds);
+            listen(dungeons);
+            command("dungeon", dungeons.command());
+            if (guilds != null && isModuleEnabled("guilds")) command("guild", guilds.command(dungeons));
+        } else disabled("dungeon");
+
+        if (isModuleEnabled("duels") && guilds != null) {
+            duels = new DuelManager(this, guilds, economy);
+            listen(duels);
+            command("duel", duels.duelCommand());
+            command("gduel", duels.guildDuelCommand());
+        } else disabled("duel", "gduel");
+
+        manageDashboard = new ServerManageCommand(this, guilds, dungeons, duels);
+        listen(manageDashboard);
+        command("manage", manageDashboard);
+
+        worldResetManager = new WorldResetManager(this);
+        worldResetManager.runConfiguredReset();
 
         if (isModuleEnabled("shop")) {
             shop = new ShopManager(this, database, economy);
@@ -333,6 +377,10 @@ public final class LifestealCore extends JavaPlugin {
     @Override
     public void onDisable() {
         if (diagnostics != null) diagnostics.shutdown();
+        if (manageDashboard != null) HandlerList.unregisterAll(manageDashboard);
+        if (dungeons != null) dungeons.shutdown();
+        if (duels != null) duels.shutdown();
+        if (guilds != null) guilds.shutdown();
         if (manage != null) manage.shutdown();
         if (lagMonitor != null) lagMonitor.shutdown();
         if (fastPlace != null) fastPlace.shutdown();
@@ -351,6 +399,8 @@ public final class LifestealCore extends JavaPlugin {
         if (database != null) database.close();
         PacketEvents.getAPI().terminate();
     }
+
+    public WorldResetManager worldResetManager() { return worldResetManager; }
 
     public boolean isModuleEnabled(String module) {
         return getConfig().getBoolean("modules." + module, true);

@@ -12,7 +12,7 @@ From the repository root:
 mvn -B -f LifestealCore/pom.xml clean package
 ```
 
-The Maven version is defined in `LifestealCore/pom.xml`. The current project version is **1.0.20**; the resulting JAR is written to `LifestealCore/target/LifestealCore-1.0.20.jar`.
+The Maven version is defined in `LifestealCore/pom.xml`. The current project version is **1.0.21**; the resulting JAR is written to `LifestealCore/target/LifestealCore-1.0.21.jar`.
 
 The GitHub Actions workflow builds the plugin, publishes the versioned JAR under `releases/`, and uploads the plugin JAR and source package as workflow artifacts.
 

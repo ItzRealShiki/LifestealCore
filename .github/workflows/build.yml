@@ -51,6 +51,7 @@ jobs:
           echo "Built versioned JAR: $JAR_NAME"
 
       - name: Publish plugin JAR to repository
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail

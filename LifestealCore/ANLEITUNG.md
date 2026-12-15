@@ -9,13 +9,13 @@ Enthält: **EcoExtension** (Money/Gems, Shop, Sell, Kontoauszug), **BoosterPlugi
 2. Rechts oben auf **„Load Maven Changes“** klicken und warten.
 3. Java 25 einstellen: **File → Project Structure → SDK** (falls nötig: Add SDK → Download JDK → 25, geht ohne Admin-Rechte).
 4. Rechts **Maven** → `LifestealCore → Lifecycle → package` doppelklicken.
-5. Fertige Datei: `target/LifestealCore-1.0.20.jar`
+5. Fertige Datei: `target/LifestealCore-1.0.21.jar`
 
 ## 2. Auf den Server
 1. Server stoppen.
 2. **Die alten Jars aus `plugins/` löschen:** EcoExtension, BoosterPlugin, Scoreboard, CombatPlugin,
    RankPlugin, ModCore, ItemEdit, Bounty. (Die alten **Ordner** NICHT löschen – daraus werden die Daten übernommen.)
-3. `LifestealCore-1.0.20.jar` in `plugins/` legen und Server starten.
+3. `LifestealCore-1.0.21.jar` in `plugins/` legen und Server starten.
 
 Beim **ersten Start** werden automatisch übernommen:
 - Herzen, Banns, Schutzzeit, Herz-Verlauf, eingelöste Herzen (aus `plugins/CombatPlugin/data.yml`)
@@ -69,3 +69,48 @@ Neu: `/lsc reload` (Config neu laden), `/lsc save` (sofort speichern), `/lsc` (I
 LifestealCore meldet sich auch als **„EcoExtension“** an. Plugins, die EcoExtension per
 `getEconomyManager()` → `getMoney/addMoney/removeMoney/getGems/addGems/removeGems` nutzen, laufen weiter.
 Ein Team-Plugin kann `de.leon.lifesteal.api.TeamProvider` anmelden (gleiches Team = kein Herz, Team auf dem Scoreboard).
+
+## 7. New Eco, guild, dungeon and duel systems (test build)
+
+All new player-facing messages, command descriptions, item lore and GUI labels are in English.
+
+### Economy and Worth
+- /bal or /balance shows Money and Rubies.
+- /pay <money|rubies> <player> <amount> transfers a currency.
+- /payrubies <player> <amount> and /payrubine are Rubies shortcuts.
+- /rubies shows your Rubies balance.
+- /eco <money|rubies> <give|remove|check> <player> [amount] is the admin economy command.
+- /worth checks the item in your main hand, showing its unit value and full stack value.
+- Worth lore follows the configured sell price and currency from sell-prices first; worth.prices is used as a fallback.
+- Use /worth reload after editing prices.
+
+The existing database key gems is retained for compatibility. Existing balances are shown to players as Rubies, so they are not reset.
+
+### Guilds
+- /guild create <name>, /guild invite <player>, /guild accept, /guild deny
+- /guild leave, /guild kick <player>, /guild promote <player>, /guild demote <player>
+- /guild info [name], /guild list
+- /guild bank <deposit|withdraw> <money|rubies> <amount>
+- /guild dungeon <easy|normal|hard> starts a shared run with nearby online guild members.
+- Guild membership, ranks, levels, experience and bank balances are saved in plugins/LifestealCore/guilds.yml.
+
+### Dungeons
+- /dungeon <easy|normal|hard> starts a solo dungeon run.
+- Guild leaders and officers can use /guild dungeon <difficulty> to start a shared guild run.
+- Dungeon arenas are created in the separate lsc_dungeons world; the main survival world is not modified.
+- Clear every wave to receive the configured Money and Rubies rewards. Guild runs also award guild experience and a guild-bank reward.
+
+### Duels
+- /duel <player> sends a request; the target uses /duel accept or /duel deny.
+- /duel forfeit ends your current duel.
+- /gduel <guild> challenges another guild. The target leader uses /gduel accept; players use /gduel join; a leader starts with /gduel start.
+- /gildenduel is an alias for /gduel.
+- Separate arena locations are built in lsc_duels. Inventory, armor, offhand, experience, food and original location are restored when the match ends.
+
+### Management
+- /manage opens the central admin dashboard.
+- /manage status reports guild, dungeon, duel and world-reset status.
+- Bounty remains provided by the existing Bounty module.
+
+### One-time world reset
+The reset is disabled by default. To enable it, edit world-reset in config.yml, set the exact confirmation phrase RESET_CONFIGURED_WORLDS and list only secondary worlds to reset. Each configured world is backed up into plugins/LifestealCore/world-reset-backups/ before deletion. The primary server world and protected names are always skipped. A marker in world-reset.yml prevents a second reset. Review the list and backups before enabling this on a live server.
