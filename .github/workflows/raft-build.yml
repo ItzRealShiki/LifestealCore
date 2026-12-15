@@ -49,6 +49,8 @@ jobs:
           jar tf "$PLUGIN_JAR" | grep -q 'RaftTeamManager.class'
           jar tf "$PLUGIN_JAR" | grep -q 'WaterPurifierManager.class'
           jar tf "$PLUGIN_JAR" | grep -q 'GrillManager.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'OceanWorldGenerator.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'OneTimeWorldReset.class'
           echo "Verified plugin JAR: $PLUGIN_JAR"
 
       - name: Upload plugin JAR
