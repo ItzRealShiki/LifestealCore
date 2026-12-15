@@ -32,7 +32,7 @@ public final class FarmListener implements Listener {
         this.plugin = plugin;
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.HIGH)
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
@@ -129,9 +129,9 @@ public final class FarmListener implements Listener {
         if (tilled >= 25 && !profile.isLandPrepared()) {
             profile.setLandPrepared(true);
             plugin.farmers().save();
-            player.sendTitle(
-                    Component.text("Field ready!", NamedTextColor.GREEN),
-                    Component.text("Visit the Farmer's Shop for White Seeds.", NamedTextColor.YELLOW));
+            player.sendMessage(Component.text(
+                    "Field ready! Visit the Farmer's Shop for White Seeds.",
+                    NamedTextColor.GOLD));
             player.sendMessage(Component.text(
                     "Great! All 25 blocks are now Farmland. Visit the Farmer's Shop NPC to buy White Seeds.",
                     NamedTextColor.GREEN));
