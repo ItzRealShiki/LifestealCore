@@ -28,8 +28,8 @@ public final class OceanWorldGenerator extends ChunkGenerator {
                 double broad = Math.sin(worldX * 0.026) * 2.2
                         + Math.cos(worldZ * 0.031) * 2.0
                         + Math.sin((worldX + worldZ) * 0.017) * 1.4;
-                int seabedY = Math.max(minY + 8,
-                        Math.min(waterTop - 4, waterTop - 12 + (int) Math.round(broad)));
+                int seabedY = Math.max(minY + 10,
+                        Math.min(waterTop - 8, waterTop - 18 + (int) Math.round(broad)));
 
                 double patch = Math.sin(worldX * 0.115)
                         + Math.cos(worldZ * 0.103)
@@ -39,26 +39,43 @@ public final class OceanWorldGenerator extends ChunkGenerator {
                 for (int y = minY; y <= waterTop; y++) {
                     Material material;
                     if (y == minY) {
-                        // One continuous, protected deepslate floor replaces bedrock.
                         material = Material.DEEPSLATE;
                     } else if (y > seabedY) {
                         material = Material.WATER;
                     } else if (y == seabedY) {
                         material = surface;
                     } else if (y >= seabedY - 2) {
-                        material = surface == Material.SAND ? Material.SANDSTONE
-                                : surface == Material.GRAVEL ? Material.GRAVEL
-                                : surface == Material.CLAY ? Material.CLAY
-                                : Material.DIRT;
-                    } else if (y >= seabedY - 5) {
+                        material = switch (surface) {
+                            case SAND -> Material.SANDSTONE;
+                            case GRAVEL -> Material.GRAVEL;
+                            case CLAY -> Material.CLAY;
+                            case MUD -> Material.DIRT;
+                            default -> Material.DIRT;
+                        };
+                    } else if (y >= seabedY - 6) {
                         material = (y % 3 == 0) ? Material.GRAVEL : Material.STONE;
-                    } else if (y <= minY + 5 || y < waterTop - 34) {
+                    } else if (y <= minY + 7 || y < waterTop - 38) {
                         material = Material.DEEPSLATE;
                     } else {
                         material = Material.STONE;
                     }
                     chunkData.setBlock(x, y, z, material);
                 }
+            }
+        }
+    }
+
+    /**
+     * Paper invokes the bedrock stage after noise and surface generation.
+     * Replace its bottom layer here as well, so no later generation stage
+     * can reintroduce a bedrock floor over the custom ocean floor.
+     */
+    @Override
+    public void generateBedrock(WorldInfo worldInfo, Random random, int chunkX, int chunkZ, ChunkData chunkData) {
+        int bottomY = chunkData.getMinHeight();
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                chunkData.setBlock(x, bottomY, z, Material.DEEPSLATE);
             }
         }
     }
