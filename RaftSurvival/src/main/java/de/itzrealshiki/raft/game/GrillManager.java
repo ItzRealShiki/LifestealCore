@@ -27,7 +27,7 @@ public final class GrillManager {
     public void markStation(Block block) {
         if (!(block.getState() instanceof TileState tile)) return;
         tile.getPersistentDataContainer().set(stationKey, PersistentDataType.STRING, "grill");
-        tile.getPersistentDataContainer().set(processingKey, PersistentDataType.BYTE, (byte) 0);
+        tile.getPersistentDataContainer().set(processingKey, PersistentDataType.LONG, 0L);
         tile.update(true, false);
     }
 
@@ -49,7 +49,7 @@ public final class GrillManager {
         }
 
         TileState tile = (TileState) block.getState();
-        if (tile.getPersistentDataContainer().getOrDefault(processingKey, PersistentDataType.BYTE, (byte) 0) == 1) {
+        if (tile.getPersistentDataContainer().getOrDefault(processingKey, PersistentDataType.LONG, 0L) > System.currentTimeMillis()) {
             player.sendMessage(Component.text("Der Grill ist noch belegt.", NamedTextColor.GRAY));
             return;
         }
@@ -57,7 +57,7 @@ public final class GrillManager {
         if (hand.getAmount() <= 1) player.getInventory().setItemInMainHand(null);
         else hand.setAmount(hand.getAmount() - 1);
         removeDriftwood(player);
-        tile.getPersistentDataContainer().set(processingKey, PersistentDataType.BYTE, (byte) 1);
+        tile.getPersistentDataContainer().set(processingKey, PersistentDataType.LONG, System.currentTimeMillis() + 4000L);
         tile.update(true, false);
 
         Location stationLocation = block.getLocation();
@@ -66,7 +66,7 @@ public final class GrillManager {
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             Block current = stationLocation.getBlock();
             if (current.getType() == Material.SMOKER && current.getState() instanceof TileState currentTile) {
-                currentTile.getPersistentDataContainer().set(processingKey, PersistentDataType.BYTE, (byte) 0);
+                currentTile.getPersistentDataContainer().set(processingKey, PersistentDataType.LONG, 0L);
                 currentTile.update(true, false);
             }
             ItemStack food = plugin.items().createCookedFish(1);
