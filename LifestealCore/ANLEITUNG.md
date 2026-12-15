@@ -114,3 +114,6 @@ The existing database key gems is retained for compatibility. Existing balances 
 
 ### One-time world reset
 The reset is disabled by default. To enable it, edit world-reset in config.yml, set the exact confirmation phrase RESET_CONFIGURED_WORLDS and list only secondary worlds to reset. Each configured world is backed up into plugins/LifestealCore/world-reset-backups/ before deletion. The primary server world and protected names are always skipped. A marker in world-reset.yml prevents a second reset. Review the list and backups before enabling this on a live server.
+
+
+The 1.0.21 test branch is built by the pull-request verification workflow using Java 25. The uploaded artifact is a test build, not a live-server runtime certification.
