@@ -5,6 +5,7 @@ import de.itzrealshiki.farm.data.FarmerDataStore;
 import de.itzrealshiki.farm.gui.FarmGuiManager;
 import de.itzrealshiki.farm.items.FarmItemFactory;
 import de.itzrealshiki.farm.listener.FarmListener;
+import de.itzrealshiki.farm.listener.ProgressionRestrictionListener;
 import de.itzrealshiki.farm.manage.DiagnosticLog;
 import de.itzrealshiki.farm.manage.ManageManager;
 import de.itzrealshiki.farm.npc.StallManager;
@@ -77,6 +78,7 @@ public final class FarmSimulatorPlugin extends JavaPlugin {
         manageManager = new ManageManager(this);
 
         getServer().getPluginManager().registerEvents(new FarmListener(this), this);
+        getServer().getPluginManager().registerEvents(new ProgressionRestrictionListener(this), this);
         getServer().getPluginManager().registerEvents(guiManager, this);
         getServer().getPluginManager().registerEvents(manageManager, this);
 
@@ -92,7 +94,8 @@ public final class FarmSimulatorPlugin extends JavaPlugin {
 
         getLogger().info("FarmSimulator " + getDescription().getVersion()
                 + " enabled. Farming world: " + worldName
-                + ". Starter fields are 5x5 Dirt; White Seeds grow into Wheat.");
+                + ". Starter fields are 5x5 Dirt; White Seeds grow into Wheat."
+                + ". Crafting and manufacturing stations are disabled.");
     }
 
     @Override
