@@ -13,16 +13,10 @@ shop:
 growth:
   times-seconds:
     WHEAT: 12
-    CARROTS: 24
-    BEETROOTS: 30
-    POTATOES: 40
 
 sell:
   crops:
     WHEAT: 5
-    CARROT: 4
-    POTATO: 4
-    BEETROOT: 6
 
 tutorial:
   auto-open-on-first-join: true

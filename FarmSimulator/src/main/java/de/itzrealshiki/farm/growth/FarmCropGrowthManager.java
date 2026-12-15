@@ -19,10 +19,7 @@ import java.util.logging.Level;
 
 public final class FarmCropGrowthManager {
     private static final Map<Material, Integer> DEFAULT_GROWTH_SECONDS = Map.of(
-            Material.WHEAT, 12,
-            Material.CARROTS, 24,
-            Material.BEETROOTS, 30,
-            Material.POTATOES, 40
+            Material.WHEAT, 12
     );
 
     private final FarmSimulatorPlugin plugin;

@@ -25,7 +25,7 @@ import java.util.function.Consumer;
 
 public final class FarmGuiManager implements Listener {
     private static final int[] CATEGORY_SLOTS = {1, 4, 7};
-    private static final int[] SELL_SLOTS = {20, 22, 24, 30};
+    private static final int[] SELL_SLOTS = {22};
 
     private final FarmSimulatorPlugin plugin;
 
@@ -54,7 +54,7 @@ public final class FarmGuiManager implements Listener {
 
     private void openShopCategory(Player player, String category) {
         MenuHolder holder = new MenuHolder("shop_" + category);
-        Inventory inventory = create(holder, 54, "Farmer's Shop");
+        Inventory inventory = create(holder, 54, "Farmer's Market");
         drawCategoryBar(holder, category);
 
         switch (category) {
@@ -64,7 +64,11 @@ public final class FarmGuiManager implements Listener {
                 int packSize = plugin.seedPackSize();
                 int price = plugin.seedPackPrice();
                 button(holder, 22, plugin.items().createWhiteSeeds(packSize), "White Seeds x" + packSize,
-                        List.of(price + " " + plugin.currencyName()), p -> purchaseWhiteSeeds(p, packSize, price));
+                        List.of("Your first crop: Wheat", "Growth time: 12 seconds",
+                        price + " " + plugin.currencyName(), "Click to purchase"),
+                p -> purchaseWhiteSeeds(p, packSize, price));
+                button(holder, 31, Material.HAY_BLOCK, "Your first harvest",
+                        List.of("Harvest Wheat and sell it", "to earn more Coins."), p -> { });
             }
             case "pets" -> button(holder, 22, Material.BARRIER, "Coming Soon", List.of(), p -> { });
             default -> { }
@@ -120,7 +124,7 @@ public final class FarmGuiManager implements Listener {
 
     public void openSell(Player player) {
         MenuHolder holder = new MenuHolder("sell");
-        Inventory inventory = create(holder, 54, "Sell Crops");
+        Inventory inventory = create(holder, 54, "Wheat Buyer");
 
         List<SellableCrop> available = new ArrayList<>();
         int totalItems = 0;
@@ -179,10 +183,7 @@ public final class FarmGuiManager implements Listener {
 
     private List<SellableCrop> sellableCrops() {
         return List.of(
-                new SellableCrop(Material.WHEAT, "Wheat", cropPrice("WHEAT", 5)),
-                new SellableCrop(Material.CARROT, "Carrot", cropPrice("CARROT", 4)),
-                new SellableCrop(Material.POTATO, "Potato", cropPrice("POTATO", 4)),
-                new SellableCrop(Material.BEETROOT, "Beetroot", cropPrice("BEETROOT", 6))
+                new SellableCrop(Material.WHEAT, "Wheat", cropPrice("WHEAT", 5))
         );
     }
 
@@ -219,7 +220,29 @@ public final class FarmGuiManager implements Listener {
     private Inventory create(MenuHolder holder, int size, String title) {
         Inventory inventory = Bukkit.createInventory(holder, size, Component.text(title));
         holder.inventory = inventory;
+        drawFrame(holder);
         return inventory;
+    }
+
+
+    private void drawFrame(MenuHolder holder) {
+        int rows = holder.inventory.getSize() / 9;
+        for (int slot = 0; slot < 9; slot++) {
+            holder.inventory.setItem(slot, pane(Material.GREEN_STAINED_GLASS_PANE));
+            holder.inventory.setItem((rows - 1) * 9 + slot, pane(Material.GRAY_STAINED_GLASS_PANE));
+        }
+        for (int row = 1; row < rows - 1; row++) {
+            holder.inventory.setItem(row * 9, pane(Material.GRAY_STAINED_GLASS_PANE));
+            holder.inventory.setItem(row * 9 + 8, pane(Material.GRAY_STAINED_GLASS_PANE));
+        }
+    }
+
+    private ItemStack pane(Material material) {
+        ItemStack pane = new ItemStack(material);
+        ItemMeta meta = pane.getItemMeta();
+        meta.displayName(Component.text(" ").decoration(TextDecoration.ITALIC, false));
+        pane.setItemMeta(meta);
+        return pane;
     }
 
     private void button(MenuHolder holder, int slot, Material material, String name,

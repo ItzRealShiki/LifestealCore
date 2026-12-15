@@ -6,7 +6,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
-import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
@@ -18,7 +17,6 @@ import java.util.UUID;
 public final class StallManager {
     public static final String SHOP = "shop";
     public static final String SELL = "sell";
-
     private final FarmSimulatorPlugin plugin;
 
     public StallManager(FarmSimulatorPlugin plugin) {
@@ -26,65 +24,117 @@ public final class StallManager {
     }
 
     public void setup(World world, UUID owner) {
-        int groundY = world.getHighestBlockYAt(0, 0);
-        int floorY = groundY + 1;
+        int floorY = world.getHighestBlockYAt(0, 0) + 1;
         buildPlaza(world, floorY);
-        buildStall(world, floorY, -4, 0);
-        buildStall(world, floorY, 4, 0);
+        buildStall(world, floorY, -4, 0, Material.LIME_WOOL, Material.GREEN_WOOL);
+        buildStall(world, floorY, 4, 0, Material.YELLOW_WOOL, Material.ORANGE_WOOL);
+        buildMarketDetails(world, floorY);
+        buildPathToField(world, floorY);
         ensureNpc(world, owner, SHOP, floorY, -4);
         ensureNpc(world, owner, SELL, floorY, 4);
-
-        // A short path connects the market to the personal 5x5 field.
-        for (int x = 9; x <= 30; x++) {
-            for (int z = -1; z <= 1; z++) {
-                world.getBlockAt(x, floorY, z).setType(Material.COARSE_DIRT, false);
-            }
-        }
         world.setSpawnLocation(0, floorY + 1, 7);
     }
 
     private void buildPlaza(World world, int floorY) {
-        for (int x = -9; x <= 9; x++) {
-            for (int z = -7; z <= 9; z++) {
-                world.getBlockAt(x, floorY, z).setType(Material.SMOOTH_STONE, false);
+        for (int x = -10; x <= 10; x++) {
+            for (int z = -9; z <= 10; z++) {
+                Material floor;
+                if (Math.abs(x) == 10 || z == -9 || z == 10) floor = Material.COBBLESTONE;
+                else if (Math.abs(x) <= 2 || (Math.abs(z) <= 1 && x >= -8 && x <= 8)) {
+                    floor = ((x + z) & 1) == 0 ? Material.STONE_BRICKS : Material.POLISHED_ANDESITE;
+                } else {
+                    floor = ((x * 3 + z) & 3) == 0 ? Material.ANDESITE : Material.SMOOTH_STONE;
+                }
+                world.getBlockAt(x, floorY, z).setType(floor, false);
             }
         }
         for (int z = 10; z <= 16; z++) {
-            for (int x = -1; x <= 1; x++) {
-                world.getBlockAt(x, floorY, z).setType(Material.SPRUCE_PLANKS, false);
-            }
+            for (int x = -1; x <= 1; x++) world.getBlockAt(x, floorY, z).setType(Material.SPRUCE_PLANKS, false);
         }
-        world.getBlockAt(-4, floorY + 1, 6).setType(Material.OAK_SIGN, false);
-        world.getBlockAt(4, floorY + 1, 6).setType(Material.OAK_SIGN, false);
     }
 
-    private void buildStall(World world, int floorY, int centerX, int centerZ) {
+    private void buildStall(World world, int floorY, int centerX, int centerZ,
+                            Material mainAwning, Material accentAwning) {
         for (int x = centerX - 2; x <= centerX + 2; x++) {
             for (int z = centerZ - 2; z <= centerZ + 2; z++) {
                 world.getBlockAt(x, floorY, z).setType(Material.SPRUCE_PLANKS, false);
             }
         }
-
-        for (int y = floorY + 1; y <= floorY + 3; y++) {
-            for (int z = centerZ - 2; z <= centerZ + 2; z++) {
-                world.getBlockAt(centerX - 2, y, z).setType(Material.OAK_FENCE, false);
-                world.getBlockAt(centerX + 2, y, z).setType(Material.OAK_FENCE, false);
+        for (int x : new int[]{centerX - 2, centerX + 2}) {
+            for (int z : new int[]{centerZ - 2, centerZ + 2}) {
+                for (int y = floorY + 1; y <= floorY + 4; y++) {
+                    world.getBlockAt(x, y, z).setType(Material.STRIPPED_SPRUCE_LOG, false);
+                }
             }
-            for (int x = centerX - 2; x <= centerX + 2; x++) {
+        }
+        for (int x = centerX - 1; x <= centerX + 1; x++) {
+            for (int y = floorY + 1; y <= floorY + 3; y++) {
                 world.getBlockAt(x, y, centerZ - 2).setType(Material.SPRUCE_PLANKS, false);
             }
+            world.getBlockAt(x, floorY + 1, centerZ + 2).setType(Material.SPRUCE_SLAB, false);
+            world.getBlockAt(x, floorY + 2, centerZ + 2).setType(Material.SPRUCE_TRAPDOOR, false);
+            world.getBlockAt(x, floorY + 1, centerZ + 1).setType(Material.BARREL, false);
         }
-
+        // Striped canopies make the Shop and Buyer booths easy to recognize.
         for (int x = centerX - 2; x <= centerX + 2; x++) {
+            Material stripe = ((x - (centerX - 2)) & 1) == 0 ? mainAwning : accentAwning;
             for (int z = centerZ - 2; z <= centerZ + 2; z++) {
-                world.getBlockAt(x, floorY + 4, z).setType(Material.SPRUCE_SLAB, false);
+                world.getBlockAt(x, floorY + 4, z).setType(stripe, false);
             }
         }
+        // Keep the villager's standing space clear; the lantern hangs near the rear corner.
+        world.getBlockAt(centerX - 1, floorY + 3, centerZ - 1).setType(Material.CHAIN, false);
+        world.getBlockAt(centerX - 1, floorY + 2, centerZ - 1).setType(Material.LANTERN, false);
+        world.getBlockAt(centerX - 1, floorY + 3, centerZ + 2).setType(Material.SPRUCE_TRAPDOOR, false);
+        world.getBlockAt(centerX + 1, floorY + 3, centerZ + 2).setType(Material.SPRUCE_TRAPDOOR, false);
+    }
 
-        for (int x = centerX - 1; x <= centerX + 1; x++) {
-            world.getBlockAt(x, floorY + 1, centerZ + 2).setType(Material.BARREL, false);
+    private void buildMarketDetails(World world, int floorY) {
+        buildLampPost(world, -9, -7, floorY);
+        buildLampPost(world, 9, -7, floorY);
+        buildLampPost(world, -9, 8, floorY);
+        buildLampPost(world, 9, 8, floorY);
+        buildPlanter(world, -8, 3, floorY, Material.POPPY);
+        buildPlanter(world, 8, 3, floorY, Material.DANDELION);
+        buildPlanter(world, -8, -5, floorY, Material.CORNFLOWER);
+        buildPlanter(world, 8, -5, floorY, Material.OXEYE_DAISY);
+        world.getBlockAt(-7, floorY + 1, 1).setType(Material.HAY_BLOCK, false);
+        world.getBlockAt(-7, floorY + 2, 1).setType(Material.HAY_BLOCK, false);
+        world.getBlockAt(7, floorY + 1, 1).setType(Material.HAY_BLOCK, false);
+        world.getBlockAt(7, floorY + 1, -1).setType(Material.COMPOSTER, false);
+        for (int x = -2; x <= 2; x++) world.getBlockAt(x, floorY + 1, 9).setType(Material.SPRUCE_SLAB, false);
+        world.getBlockAt(-3, floorY + 1, 9).setType(Material.SPRUCE_FENCE, false);
+        world.getBlockAt(3, floorY + 1, 9).setType(Material.SPRUCE_FENCE, false);
+    }
+
+    private void buildPlanter(World world, int x, int z, int floorY, Material flower) {
+        world.getBlockAt(x, floorY + 1, z).setType(Material.COMPOSTER, false);
+        world.getBlockAt(x, floorY + 2, z).setType(flower, false);
+        world.getBlockAt(x - 1, floorY + 1, z).setType(Material.OAK_LEAVES, false);
+        world.getBlockAt(x + 1, floorY + 1, z).setType(Material.OAK_LEAVES, false);
+    }
+
+    private void buildLampPost(World world, int x, int z, int floorY) {
+        world.getBlockAt(x, floorY + 1, z).setType(Material.COBBLESTONE_WALL, false);
+        for (int y = floorY + 2; y <= floorY + 4; y++) {
+            world.getBlockAt(x, y, z).setType(Material.SPRUCE_FENCE, false);
         }
-        world.getBlockAt(centerX, floorY + 1, centerZ - 1).setType(Material.LANTERN, false);
+        world.getBlockAt(x, floorY + 5, z).setType(Material.LANTERN, false);
+        world.getBlockAt(x - 1, floorY + 1, z).setType(Material.MOSSY_COBBLESTONE, false);
+        world.getBlockAt(x + 1, floorY + 1, z).setType(Material.MOSSY_COBBLESTONE, false);
+    }
+
+    private void buildPathToField(World world, int floorY) {
+        for (int x = 9; x <= 31; x++) {
+            world.getBlockAt(x, floorY, 0).setType(Material.DIRT_PATH, false);
+            world.getBlockAt(x, floorY, -1).setType(Material.COARSE_DIRT, false);
+            world.getBlockAt(x, floorY, 1).setType(Material.COARSE_DIRT, false);
+            world.getBlockAt(x, floorY, -2).setType(Material.GRAVEL, false);
+            world.getBlockAt(x, floorY, 2).setType(Material.GRAVEL, false);
+        }
+        buildLampPost(world, 12, -3, floorY);
+        buildLampPost(world, 20, 3, floorY);
+        buildLampPost(world, 28, -3, floorY);
     }
 
     private void ensureNpc(World world, UUID owner, String role, int floorY, int centerX) {
@@ -106,8 +156,7 @@ public final class StallManager {
         villager.setCollidable(false);
         villager.setProfession(role.equals(SHOP) ? Villager.Profession.FARMER : Villager.Profession.BUTCHER);
         villager.setVillagerLevel(5);
-        villager.customName(Component.text(
-                role.equals(SHOP) ? "Farmer's Shop" : "Crop Buyer",
+        villager.customName(Component.text(role.equals(SHOP) ? "Farmer's Shop" : "Crop Buyer",
                 role.equals(SHOP) ? NamedTextColor.GREEN : NamedTextColor.GOLD));
         villager.setCustomNameVisible(true);
         villager.getPersistentDataContainer().set(plugin.npcRoleKey(), PersistentDataType.STRING, role);
@@ -116,16 +165,10 @@ public final class StallManager {
 
     public void openInteraction(Entity entity, Player player) {
         if (!(entity instanceof Villager villager)) return;
-        String owner = villager.getPersistentDataContainer()
-                .get(plugin.npcOwnerKey(), PersistentDataType.STRING);
+        String owner = villager.getPersistentDataContainer().get(plugin.npcOwnerKey(), PersistentDataType.STRING);
         if (!player.getUniqueId().toString().equals(owner)) return;
-
-        String role = villager.getPersistentDataContainer()
-                .get(plugin.npcRoleKey(), PersistentDataType.STRING);
-        if (SHOP.equals(role)) {
-            plugin.guis().openShop(player);
-        } else if (SELL.equals(role)) {
-            plugin.guis().openSell(player);
-        }
+        String role = villager.getPersistentDataContainer().get(plugin.npcRoleKey(), PersistentDataType.STRING);
+        if (SHOP.equals(role)) plugin.guis().openShop(player);
+        else if (SELL.equals(role)) plugin.guis().openSell(player);
     }
 }

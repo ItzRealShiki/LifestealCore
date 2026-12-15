@@ -42,8 +42,9 @@ jobs:
           test -n "$PLUGIN_JAR"
           test -s "$PLUGIN_JAR"
           jar tf "$PLUGIN_JAR" | grep -q 'plugin.yml'
-          unzip -p "$PLUGIN_JAR" plugin.yml | grep -q "^version: '0.1.3'$"
+          unzip -p "$PLUGIN_JAR" plugin.yml | grep -q "^version: '0.1.4'$"
           jar tf "$PLUGIN_JAR" | grep -q 'FarmSimulatorPlugin.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'FarmCommand.class'
           jar tf "$PLUGIN_JAR" | grep -q 'FarmCropGrowthManager.class'
           jar tf "$PLUGIN_JAR" | grep -q 'ProgressionRestrictionListener.class'
           jar tf "$PLUGIN_JAR" | grep -q 'FarmWorldManager.class'

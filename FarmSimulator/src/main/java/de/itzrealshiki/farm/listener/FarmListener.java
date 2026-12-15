@@ -114,14 +114,7 @@ public final class FarmListener implements Listener {
     }
 
     private Material cropBlockFor(ItemStack held, String customId) {
-        if ("white_seed".equals(customId)) return Material.WHEAT;
-
-        return switch (held.getType()) {
-            case POTATO -> Material.POTATOES;
-            case CARROT -> Material.CARROTS;
-            case BEETROOT_SEEDS -> Material.BEETROOTS;
-            default -> null;
-        };
+        return "white_seed".equals(customId) ? Material.WHEAT : null;
     }
 
     private void tillOneBlock(Player player, FarmerProfile profile, Block block, World world) {
@@ -232,39 +225,17 @@ public final class FarmListener implements Listener {
     }
 
     private boolean isCrop(Material material) {
-        return material == Material.WHEAT || material == Material.CARROTS
-                || material == Material.POTATOES || material == Material.BEETROOTS;
+        return material == Material.WHEAT;
     }
 
     private void harvest(Player player, Material cropType) {
+        if (cropType != Material.WHEAT) return;
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        switch (cropType) {
-            case WHEAT -> {
-                int wheat = random.nextInt(1, 4);
-                int seeds = random.nextInt(1, 3);
-                giveOrDrop(player, new ItemStack(Material.WHEAT, wheat));
-                giveOrDrop(player, plugin.items().createWhiteSeeds(seeds));
-                player.sendActionBar(Component.text("+" + wheat + " Wheat  +" + seeds + " Seeds", NamedTextColor.GREEN));
-            }
-            case POTATOES -> {
-                int amount = random.nextInt(2, 5);
-                giveOrDrop(player, new ItemStack(Material.POTATO, amount));
-                player.sendActionBar(Component.text("+" + amount + " Potatoes", NamedTextColor.GREEN));
-            }
-            case CARROTS -> {
-                int amount = random.nextInt(1, 4);
-                giveOrDrop(player, new ItemStack(Material.CARROT, amount));
-                player.sendActionBar(Component.text("+" + amount + " Carrots", NamedTextColor.GREEN));
-            }
-            case BEETROOTS -> {
-                int amount = random.nextInt(1, 4);
-                int seeds = random.nextInt(1, 3);
-                giveOrDrop(player, new ItemStack(Material.BEETROOT, amount));
-                giveOrDrop(player, new ItemStack(Material.BEETROOT_SEEDS, seeds));
-                player.sendActionBar(Component.text("+" + amount + " Beetroot  +" + seeds + " Seeds", NamedTextColor.GREEN));
-            }
-            default -> { }
-        }
+        int wheat = random.nextInt(1, 4);
+        int seeds = random.nextInt(1, 3);
+        giveOrDrop(player, new ItemStack(Material.WHEAT, wheat));
+        giveOrDrop(player, plugin.items().createWhiteSeeds(seeds));
+        player.sendActionBar(Component.text("+" + wheat + " Wheat  +" + seeds + " Seeds", NamedTextColor.GREEN));
     }
 
     @EventHandler

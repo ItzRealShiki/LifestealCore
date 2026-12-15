@@ -1,68 +1,49 @@
-# FarmSimulator 0.1.1
+# FarmSimulator 0.1.4
 
-A fresh Paper 26.2 farming-simulator plugin. This project replaces the previous RaftSurvival gameplay direction on the dedicated feature branch; it does not delete or overwrite existing server worlds.
+A Paper farming simulator built around a simple first gameplay loop. Each player has a persistent personal farm world. The first stage focuses only on Wheat: prepare the land, plant White Seeds, wait for the crop, harvest and sell it.
 
-## First playable stage
+## First gameplay stage
+
+### Your personal farm
+- A separate, persistent flat world is created for each player.
+- The world includes decorated groves, flower meadows, heathland, a pond, a decorated market plaza and a path to the field.
+- The Shop and Crop Buyer are separate Villagers in each player's world.
+- Every player starts with a 5x5 Dirt field, a permanent Wooden Hoe and 100 Coins.
+- Existing worlds and player data are not wiped. New landscape decoration is added with a version marker.
+
+### Wheat only
+- The Wooden Hoe converts exactly one Dirt block into Farmland per click.
+- All 25 blocks must be prepared before the first planting loop is ready.
+- The Shop sells White Seeds. No other crop seeds or crop products are part of the starter progression.
+- White Seeds plant Wheat. Wheat grows in real time; the default is 12 seconds.
+- Fully grown Wheat can be harvested for Wheat and additional White Seeds.
+- The Crop Buyer sells Wheat for Coins. The wallet and crop timers are saved persistently.
+
+### Clean GUIs
+- The market menu keeps Hoes, Crops & Seeds and Pets categories visible.
+- The starter shop contains White Seeds only. The Wooden Hoe is already unlocked and Pets are marked as coming soon.
+- The sell menu shows Wheat only, with the current amount, price and a Sell All Wheat action.
+- Menus use a consistent framed layout and English labels.
 
 ### No crafting by design
-- Crafting is not part of this simulator stage.
-- The personal 2x2 crafting grid cannot accept ingredients or produce an output.
-- Crafting tables and 3x3 workbench menus are disabled.
-- Anvils, smithing tables, cartography tables, stonecutters, looms, grindstones, furnaces, blast furnaces, smokers and crafters are blocked as well.
-- The normal player inventory remains usable. The restrictions apply to crafting slots and manufacturing stations, not to ordinary inventory storage.
+- The player's 2x2 crafting grid cannot accept ingredients or produce an output.
+- Crafting tables and workstations are blocked server-wide, including furnaces, anvils, smithing, cartography, stonecutters, looms, grindstones and crafters.
+- Normal inventory storage remains usable. Items already in crafting slots can still be removed.
 
-
-
-### First join
-- Creates a persistent farmer profile and allocates a personal farm.
-- Gives the player a 5x5 Dirt field (25 blocks), a permanent Wooden Hoe and 100 Coins.
-- Opens a short tutorial GUI.
-- Each player gets their own plot, stored in `plugins/FarmSimulator/farmers.yml`.
-
-### Soil preparation
-- The Wooden Hoe is marked Unbreakable.
-- Right-clicking Dirt with the starter hoe changes only the clicked block into Farmland.
-- It never tills a 3x3 area.
-- Players can only till the 5x5 area assigned to them.
-
-### First crop
-- The Shop NPC opens a category GUI with Hoes, Crops & Seeds and Pets.
-- The first available product is a pack of 5 White Seeds. The Hoes category explains the starter hoe; Pets are marked as coming soon.
-- White Seeds can be planted on the player's Farmland. They grow as vanilla Wheat.
-- Fully grown Wheat can be harvested for Wheat and additional White Seeds.
-
-### Sell stand and Coins
-- The Crop Buyer NPC opens a selling GUI.
-- Players can sell their Wheat for Coins.
-- The wallet is saved persistently and the seed shop checks the balance before purchases.
-
-### Admin dashboard
-- `/manage` – open the server management GUI (permission `farm.admin`).
-- Inspect loaded worlds, online players and installed plugins.
-- View FarmSimulator diagnostics and relevant Paper `logs/latest.log` entries.
-- Save farmer data and every loaded world; reload only FarmSimulator's config.
-- Text commands: `/manage worlds`, `players`, `plugins`, `logs`, `save`, `reload`, `tp <world>`.
-- Diagnostics are stored in `plugins/FarmSimulator/logs/diagnostics.log`.
-- Management is restricted by `farm.admin`; it does not run arbitrary console commands or manage unrelated plugin configurations.
-
-### Commands
+## Commands
 - `/farm` – command help.
 - `/farm plot` – teleport to your own field.
-- `/farm hub` – teleport to the Shop and Crop Buyer stands.
+- `/farm hub` – teleport to your Shop and Crop Buyer.
 - `/farm tutorial` – reopen the tutorial.
 - `/farm balance` – view your Coins.
+- `/farm give <item> [amount] [player]` – give items (permission `farm.admin`).
 - `/farm reload` – reload config (permission `farm.admin`).
+- `/manage` – open the GUI-only administration dashboard (permission `farm.admin`).
 
-## World and data safety
+The give command supports custom items `white_seeds` and `wooden_hoe`, plus valid Bukkit item materials such as `WHEAT`.
 
-FarmSimulator uses its own configurable world (`farm-world`) and creates it as a flat world when it does not yet exist. If the world already exists, it is loaded without wiping it. No main world, Nether, End, or other plugin world is deleted. Player data is stored in `plugins/FarmSimulator/farmers.yml`.
-
-## Planned next systems
-- Potato, carrot and other crop types with their own growth and harvest behavior.
-- More seed shop stock, crop prices and sell categories.
-- Hoe upgrades, larger plots and farm progression.
-- Pets and helpers.
-- Rebirths, multipliers and long-term progression.
+## Administration
+The `/manage` GUI contains overview, worlds, players, plugins, logs, save and config reload. It can teleport to loaded farm worlds and inspect diagnostics. It does not expose arbitrary console commands or manage unrelated plugin configurations.
 
 ## Requirements and build
 - Paper 26.2
@@ -71,8 +52,8 @@ FarmSimulator uses its own configurable world (`farm-world`) and creates it as a
 
 Build from the repository root:
 
-```bash
+```
 mvn -B -f FarmSimulator/pom.xml clean package
 ```
 
-Artifact: `FarmSimulator/target/FarmSimulator-0.1.0.jar`
+Artifact: `FarmSimulator/target/FarmSimulator-0.1.4.jar`
