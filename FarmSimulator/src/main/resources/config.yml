@@ -1,0 +1,21 @@
+world:
+  name: farm-world
+  plot-size: 5
+  plot-spacing: 16
+  plot-start-x: 128
+  plot-start-z: 128
+  plot-columns: 8
+
+economy:
+  starting-balance: 100
+  currency-name: Coins
+
+shop:
+  white-seed-pack-size: 5
+  white-seed-pack-price: 20
+
+sell:
+  wheat-price: 5
+
+tutorial:
+  auto-open-on-first-join: true
