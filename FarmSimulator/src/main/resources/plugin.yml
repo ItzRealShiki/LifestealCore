@@ -10,6 +10,10 @@ commands:
     description: Main FarmSimulator command.
     usage: /farm [plot|hub|tutorial|balance|help]
     aliases: [farmsim, farming]
+  manage:
+    description: FarmSimulator server management dashboard.
+    usage: /manage [logs|save|reload|worlds|players|plugins|tp]
+    permission: farm.admin
 
 permissions:
   farm.admin:
