@@ -47,6 +47,8 @@ jobs:
           jar tf "$PLUGIN_JAR" | grep -q 'PlotManager.class'
           jar tf "$PLUGIN_JAR" | grep -q 'StallManager.class'
           jar tf "$PLUGIN_JAR" | grep -q 'FarmGuiManager.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'ManageManager.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'DiagnosticLog.class'
           echo "Verified plugin JAR: $PLUGIN_JAR"
 
       - name: Upload plugin JAR
