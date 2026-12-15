@@ -12,6 +12,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -97,8 +98,26 @@ public final class RaftListener implements Listener {
     }
 
     @EventHandler
+    public void onProtectedFloorDamage(BlockDamageEvent event) {
+        Block block = event.getBlock();
+        if (block.getWorld().equals(plugin.oceanWorld())
+                && block.getY() == plugin.oceanWorld().getMinHeight()
+                && block.getType() == Material.DEEPSLATE) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
     public void onBreak(BlockBreakEvent event) {
         Player player = event.getPlayer();
+        Block broken = event.getBlock();
+        if (broken.getWorld().equals(plugin.oceanWorld())
+                && broken.getY() == plugin.oceanWorld().getMinHeight()
+                && broken.getType() == Material.DEEPSLATE) {
+            event.setCancelled(true);
+            player.sendMessage(Component.text("Der tiefste Deepslate-Boden ist unzerstörbar.", NamedTextColor.GRAY));
+            return;
+        }
         if (!player.getWorld().equals(plugin.oceanWorld())) return;
         PlayerProfile profile = plugin.raftProfile(player);
         if (!profile.hasStarted() || !plugin.rafts().isBuildLocationAllowed(profile, event.getBlock().getLocation())) {
