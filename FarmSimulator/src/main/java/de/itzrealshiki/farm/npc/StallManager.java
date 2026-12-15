@@ -83,7 +83,7 @@ public final class StallManager {
             }
         }
         // Keep the villager's standing space clear; the lantern hangs near the rear corner.
-        world.getBlockAt(centerX - 1, floorY + 3, centerZ - 1).setType(Material.CHAIN, false);
+        world.getBlockAt(centerX - 1, floorY + 3, centerZ - 1).setType(Material.IRON_BARS, false);
         world.getBlockAt(centerX - 1, floorY + 2, centerZ - 1).setType(Material.LANTERN, false);
         world.getBlockAt(centerX - 1, floorY + 3, centerZ + 2).setType(Material.SPRUCE_TRAPDOOR, false);
         world.getBlockAt(centerX + 1, floorY + 3, centerZ + 2).setType(Material.SPRUCE_TRAPDOOR, false);
