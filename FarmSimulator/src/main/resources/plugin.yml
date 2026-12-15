@@ -1,0 +1,17 @@
+name: FarmSimulator
+version: '0.1.0'
+main: de.itzrealshiki.farm.FarmSimulatorPlugin
+api-version: '26.2'
+author: ItzRealShiki
+description: A multiplayer farming simulator with personal plots, crops, shops and selling.
+
+commands:
+  farm:
+    description: Main FarmSimulator command.
+    usage: /farm [plot|hub|tutorial|balance|help]
+    aliases: [farmsim, farming]
+
+permissions:
+  farm.admin:
+    description: Allows FarmSimulator administration.
+    default: op
