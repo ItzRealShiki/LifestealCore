@@ -1,0 +1,22 @@
+world:
+  personal-plot-x: 32
+  personal-plot-z: 0
+
+economy:
+  starting-balance: 100
+  currency-name: Coins
+
+shop:
+  white-seed-pack-size: 5
+  white-seed-pack-price: 20
+
+growth:
+  times-seconds:
+    WHEAT: 12
+
+sell:
+  crops:
+    WHEAT: 5
+
+tutorial:
+  auto-open-on-first-join: true

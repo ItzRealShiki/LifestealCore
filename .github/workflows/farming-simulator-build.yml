@@ -1,0 +1,64 @@
+name: Build FarmSimulator
+
+on:
+  push:
+    branches:
+      - feature/farming-simulator
+    paths:
+      - 'FarmSimulator/**'
+      - '.github/workflows/farming-simulator-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: farming-simulator-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: FarmSimulator/pom.xml
+
+      - name: Build with Maven
+        run: mvn -B -f FarmSimulator/pom.xml clean package
+
+      - name: Verify plugin JAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          PLUGIN_JAR="$(find FarmSimulator/target -maxdepth 1 -type f -name 'FarmSimulator-*.jar' ! -name 'original-*' -print | sort -V | tail -n 1)"
+          test -n "$PLUGIN_JAR"
+          test -s "$PLUGIN_JAR"
+          jar tf "$PLUGIN_JAR" | grep -q 'plugin.yml'
+          unzip -p "$PLUGIN_JAR" plugin.yml | grep -q "^version: '0.1.4'$"
+          jar tf "$PLUGIN_JAR" | grep -q 'FarmSimulatorPlugin.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'FarmCommand.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'FarmCropGrowthManager.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'ProgressionRestrictionListener.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'FarmWorldManager.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'PlotManager.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'StallManager.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'FarmGuiManager.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'ManageManager.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'DiagnosticLog.class'
+          echo "Verified plugin JAR: $PLUGIN_JAR"
+
+      - name: Upload plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: FarmSimulator-Java25
+          path: FarmSimulator/target/FarmSimulator-*.jar
+          if-no-files-found: error
+          retention-days: 30
