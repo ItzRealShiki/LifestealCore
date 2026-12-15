@@ -8,7 +8,6 @@ import de.itzrealshiki.raft.game.CraftingManager;
 import de.itzrealshiki.raft.game.DriftNetManager;
 import de.itzrealshiki.raft.game.GrillManager;
 import de.itzrealshiki.raft.game.OceanWorldGenerator;
-import de.itzrealshiki.raft.game.OneTimeWorldReset;
 import de.itzrealshiki.raft.game.RaftManager;
 import de.itzrealshiki.raft.game.RaftTeamManager;
 import de.itzrealshiki.raft.game.WaterPurifierManager;
@@ -26,6 +25,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.util.List;
+import java.util.Properties;
 
 public final class RaftSurvivalPlugin extends JavaPlugin {
     private ProfileStore profileStore;
@@ -55,8 +58,15 @@ public final class RaftSurvivalPlugin extends JavaPlugin {
 
         int seaLevel = getConfig().getInt("world.sea-level", 62);
         String worldName = getConfig().getString("world.name", "raft-ocean");
-        if (!new OneTimeWorldReset(this).run(worldName)) {
-            getLogger().severe("RaftSurvival could not safely prepare the dedicated ocean world. Disabling the plugin.");
+        if (isReservedServerWorld(worldName)) {
+            getLogger().severe("The configured RaftSurvival world name '" + worldName
+                    + "' matches the server's main world, Nether or End. Choose a separate world.name.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        if (Bukkit.getWorld(worldName) != null) {
+            getLogger().severe("The configured RaftSurvival world '" + worldName
+                    + "' is already loaded by the server or another plugin. Choose a unique world.name.");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -106,6 +116,22 @@ public final class RaftSurvivalPlugin extends JavaPlugin {
         diagnosticLog.info("RaftSurvival " + getDescription().getVersion()
                 + " enabled. Ocean world: " + worldName
                 + ". Management dashboard: /manage");
+    }
+
+    private boolean isReservedServerWorld(String candidate) {
+        File propertiesFile = new File(Bukkit.getWorldContainer(), "server.properties");
+        Properties properties = new Properties();
+        if (propertiesFile.isFile()) {
+            try (FileInputStream input = new FileInputStream(propertiesFile)) {
+                properties.load(input);
+            } catch (IOException exception) {
+                getLogger().log(java.util.logging.Level.WARNING,
+                        "Could not read server.properties while validating world.name.", exception);
+            }
+        }
+        String levelName = properties.getProperty("level-name", "world").trim();
+        List<String> protectedNames = List.of(levelName, levelName + "_nether", levelName + "_the_end");
+        return protectedNames.stream().anyMatch(name -> name.equalsIgnoreCase(candidate));
     }
 
     private boolean prepareOneTimeReset() {
