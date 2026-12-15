@@ -87,7 +87,7 @@ public final class RaftListener implements Listener {
         }
 
         String id = plugin.items().customId(event.getItemInHand());
-        if (!BUILD_PIECES.contains(id)) return;
+        if (id == null || !BUILD_PIECES.contains(id)) return;
         profile.addRaftBlocks(1);
 
         if ("water_purifier".equals(id)) plugin.purifier().markStation(event.getBlockPlaced());
