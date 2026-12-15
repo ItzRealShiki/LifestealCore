@@ -43,14 +43,18 @@ jobs:
           test -n "$PLUGIN_JAR"
           test -s "$PLUGIN_JAR"
           jar tf "$PLUGIN_JAR" | grep -q 'plugin.yml'
-          unzip -p "$PLUGIN_JAR" plugin.yml | grep -q "^version: '0.3.1'$"
+          unzip -p "$PLUGIN_JAR" plugin.yml | grep -q "^version: '0.4.0'$"
           jar tf "$PLUGIN_JAR" | grep -q 'DriftNetManager.class'
           jar tf "$PLUGIN_JAR" | grep -q 'CraftingManager.class'
           jar tf "$PLUGIN_JAR" | grep -q 'RaftTeamManager.class'
           jar tf "$PLUGIN_JAR" | grep -q 'WaterPurifierManager.class'
           jar tf "$PLUGIN_JAR" | grep -q 'GrillManager.class'
           jar tf "$PLUGIN_JAR" | grep -q 'OceanWorldGenerator.class'
-          jar tf "$PLUGIN_JAR" | grep -q 'OneTimeWorldReset.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'DiagnosticLog.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'ManageManager.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'RaftManager.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'reset-all-worlds-once.bat'
+          jar tf "$PLUGIN_JAR" | grep -q 'reset-all-worlds-once.ps1'
           echo "Verified plugin JAR: $PLUGIN_JAR"
 
       - name: Upload plugin JAR
