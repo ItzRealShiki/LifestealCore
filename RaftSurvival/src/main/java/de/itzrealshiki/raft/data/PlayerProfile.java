@@ -1,0 +1,50 @@
+package de.itzrealshiki.raft.data;
+
+public final class PlayerProfile {
+
+    private final int originX;
+    private final int originZ;
+    private int thirst;
+    private int raftBlocks;
+    private boolean started;
+
+    public PlayerProfile(int originX, int originZ, int thirst, int raftBlocks, boolean started) {
+        this.originX = originX;
+        this.originZ = originZ;
+        this.thirst = thirst;
+        this.raftBlocks = raftBlocks;
+        this.started = started;
+    }
+
+    public int getOriginX() {
+        return originX;
+    }
+
+    public int getOriginZ() {
+        return originZ;
+    }
+
+    public int getThirst() {
+        return thirst;
+    }
+
+    public void setThirst(int thirst) {
+        this.thirst = Math.max(0, Math.min(100, thirst));
+    }
+
+    public int getRaftBlocks() {
+        return raftBlocks;
+    }
+
+    public void addRaftBlocks(int amount) {
+        raftBlocks = Math.max(0, raftBlocks + amount);
+    }
+
+    public boolean hasStarted() {
+        return started;
+    }
+
+    public void setStarted(boolean started) {
+        this.started = started;
+    }
+}

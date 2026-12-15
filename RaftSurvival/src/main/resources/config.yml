@@ -1,0 +1,23 @@
+world:
+  name: raft-ocean
+  sea-level: 62
+  raft-spacing: 64
+
+raft:
+  starter-size: 3
+  build-radius: 24
+  starter-planks: 20
+  starter-water: 3
+
+survival:
+  thirst-enabled: true
+  thirst-drain-seconds: 90
+  thirst-damage-seconds: 10
+  thirst-from-water: 35
+  warning-thirst: 20
+
+fishing:
+  debris-chance-percent: 14
+
+messages:
+  prefix: "&3[Raft] &7"

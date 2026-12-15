@@ -1,0 +1,17 @@
+name: RaftSurvival
+version: '${project.version}'
+main: de.itzrealshiki.raft.RaftSurvivalPlugin
+api-version: '26.2'
+author: ItzRealShiki
+description: An original ocean survival and raft-building experience for Paper.
+
+commands:
+  raft:
+    description: Main RaftSurvival command.
+    usage: /raft <start|info|help|give>
+    aliases: [raftsurvival]
+
+permissions:
+  raft.admin:
+    description: Allows administration of RaftSurvival.
+    default: op

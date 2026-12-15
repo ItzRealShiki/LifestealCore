@@ -1,0 +1,85 @@
+package de.itzrealshiki.raft.game;
+
+import de.itzrealshiki.raft.RaftSurvivalPlugin;
+import de.itzrealshiki.raft.data.PlayerProfile;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Barrel;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+
+public final class RaftManager {
+
+    private final RaftSurvivalPlugin plugin;
+
+    public RaftManager(RaftSurvivalPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    public void createStarterRaft(PlayerProfile profile) {
+        if (profile.hasStarted()) {
+            return;
+        }
+
+        World world = plugin.oceanWorld();
+        int platformY = plugin.seaLevel() + 1;
+        int size = Math.max(3, plugin.getConfig().getInt("raft.starter-size", 3));
+        if (size % 2 == 0) {
+            size++;
+        }
+        int radius = size / 2;
+
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                world.getBlockAt(profile.getOriginX() + x, platformY, profile.getOriginZ() + z)
+                        .setType(Material.SPRUCE_PLANKS, false);
+            }
+        }
+
+        Block barrelBlock = world.getBlockAt(profile.getOriginX() + radius, platformY + 1, profile.getOriginZ() + radius);
+        barrelBlock.setType(Material.BARREL, false);
+        if (barrelBlock.getState() instanceof Barrel barrel) {
+            Inventory inventory = barrel.getInventory();
+            inventory.addItem(
+                    plugin.items().createResource("raft_plank", plugin.getConfig().getInt("raft.starter-planks", 20)),
+                    new ItemStack(Material.FISHING_ROD),
+                    plugin.items().createFreshWater(plugin.getConfig().getInt("raft.starter-water", 3))
+            );
+            barrel.update(true, false);
+        }
+
+        profile.addRaftBlocks(size * size);
+        profile.setStarted(true);
+        plugin.profiles().save();
+    }
+
+    public Location spawnLocation(PlayerProfile profile) {
+        return new Location(
+                plugin.oceanWorld(),
+                profile.getOriginX() + 0.5,
+                plugin.seaLevel() + 2.0,
+                profile.getOriginZ() + 0.5,
+                0.0f,
+                0.0f
+        );
+    }
+
+    public boolean isBuildLocationAllowed(PlayerProfile profile, Location location) {
+        if (location.getWorld() == null || !location.getWorld().equals(plugin.oceanWorld())) {
+            return false;
+        }
+
+        int dx = location.getBlockX() - profile.getOriginX();
+        int dz = location.getBlockZ() - profile.getOriginZ();
+        int radius = plugin.buildRadius();
+        int minY = plugin.seaLevel() + 1;
+        int maxY = minY + 32;
+
+        return dx * dx + dz * dz <= radius * radius
+                && location.getBlockY() >= minY
+                && location.getBlockY() <= maxY;
+    }
+}
