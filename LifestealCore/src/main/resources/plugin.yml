@@ -53,10 +53,10 @@ commands:
     usage: /ranks editor
     permission: Admin.Core
   pay:
-    description: Send money or gems to another player
-    usage: /pay <money|gems> <player> <amount>
+    description: Send Money or Rubies to another player
+    usage: /pay <money|rubies> <player> <amount>
   bal:
-    description: Shows the balance of money and gems
+    description: Shows the balance of Money and Rubies
     usage: /bal [player]
     aliases: [balance]
   shop:

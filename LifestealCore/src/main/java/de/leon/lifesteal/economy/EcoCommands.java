@@ -66,7 +66,7 @@ public final class EcoCommands {
                     return true;
                 }
                 if (!eco.withdraw(player.getUniqueId(), currency, amount, "PAY_OUT", target.getName())) {
-                    Msg.err(player, "You do not have enough {cur}", "cur", Msg.sc(currency.key()));
+                    Msg.err(player, "You do not have enough {cur}", "cur", Msg.sc(currency.display()));
                     plugin.sound(player, "error");
                     return true;
                 }
@@ -207,7 +207,7 @@ public final class EcoCommands {
                 }
                 Currency currency = Currency.parse(args[0]);
                 if (currency == null) {
-                    Msg.err(sender, "Invalid currency! Use money or gems");
+                    Msg.err(sender, "Invalid currency! Use money or rubies");
                     return true;
                 }
                 String action = args[1].toLowerCase(Locale.ROOT);
@@ -225,7 +225,7 @@ public final class EcoCommands {
                 } else {
                     if (args.length < 4) {
                         Msg.info(sender, "Usage: /eco {cur} {action} {player} <amount>",
-                                "cur", currency.key(), "action", action, "player", args[2]);
+                                "cur", currency.display(), "action", action, "player", args[2]);
                         return true;
                     }
                     amount = Num.parse(args[3]);

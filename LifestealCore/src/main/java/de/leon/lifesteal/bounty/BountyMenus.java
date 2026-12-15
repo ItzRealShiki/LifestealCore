@@ -214,7 +214,7 @@ public final class BountyMenus {
                     Component.empty(),
                     Msg.item("Money: {a} - {b}", GRAY, "a", BountyManager.format(Currency.MONEY, m.minAmount(Currency.MONEY)),
                             "b", BountyManager.format(Currency.MONEY, m.maxAmount(Currency.MONEY))),
-                    Msg.item("Gems: {a} - {b}", GRAY, "a", BountyManager.format(Currency.GEMS, m.minAmount(Currency.GEMS)),
+                    Msg.item("Rubies: {a} - {b}", GRAY, "a", BountyManager.format(Currency.GEMS, m.minAmount(Currency.GEMS)),
                             "b", BountyManager.format(Currency.GEMS, m.maxAmount(Currency.GEMS))),
                     Msg.item("Cooldown: {t}", GRAY, "t", BountyManager.time(cfg.getLong("bounty.cooldown-seconds", 1800) * 1000L)),
                     Msg.item("Duration: {t}", GRAY, "t", BountyManager.time(cfg.getLong("bounty.duration-minutes", 1440) * 60_000L)))));
@@ -365,7 +365,7 @@ public final class BountyMenus {
                     lore(Msg.item("Total bounty: {a}", GRAY, "a", amount))));
             set(REWARD, Items.of(Material.GOLD_INGOT, Msg.item("Reward", Msg.NEUTRAL), lore(
                     Msg.item("Money: {a}", GRAY, "a", BountyManager.format(Currency.MONEY, b.money())),
-                    Msg.item("Gems: {a}", GRAY, "a", BountyManager.format(Currency.GEMS, b.gems())))));
+                    Msg.item("Rubies: {a}", GRAY, "a", BountyManager.format(Currency.GEMS, b.gems())))));
             set(TIME, Items.of(Material.CLOCK, Msg.item("Time remaining", Msg.NEUTRAL),
                     lore(Msg.item("{t}", NamedTextColor.WHITE, "t", BountyManager.time(b.remaining())))));
             List<Bounty.Contribution> list = b.topContributions();
@@ -485,7 +485,7 @@ public final class BountyMenus {
                 case CUSTOM -> {
                     closeMenu();
                     Msg.info(viewer, "Type the amount of {c} in chat (e.g. 5000 or 5k, type {x} to cancel)",
-                            "c", Msg.sc(currency.key()), "x", m.plugin().chatInput().cancelWord());
+                            "c", Msg.sc(currency.display()), "x", m.plugin().chatInput().cancelWord());
                     m.plugin().chatInput().request(viewer, input -> {
                         long value = Num.parseLong(input);
                         if (value <= 0) {

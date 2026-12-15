@@ -211,9 +211,11 @@ public final class LifestealCore extends JavaPlugin {
         command("rubies", eco.rubies());
         command("payrubies", eco.payRubies());
 
-        worth = new WorthManager(this);
-        listen(worth);
-        command("worth", worth.command());
+        if (isModuleEnabled("worth")) {
+            worth = new WorthManager(this);
+            listen(worth);
+            command("worth", worth.command());
+        } else disabled("worth");
 
         guilds = isModuleEnabled("guilds") || isModuleEnabled("dungeons") || isModuleEnabled("duels")
                 ? new GuildManager(this, economy) : null;
@@ -231,7 +233,8 @@ public final class LifestealCore extends JavaPlugin {
             duels = new DuelManager(this, guilds, economy);
             listen(duels);
             command("duel", duels.duelCommand());
-            command("gduel", duels.guildDuelCommand());
+            if (isModuleEnabled("guilds")) command("gduel", duels.guildDuelCommand());
+            else disabled("gduel");
         } else disabled("duel", "gduel");
 
         manageDashboard = new ServerManageCommand(this, guilds, dungeons, duels);
@@ -460,7 +463,7 @@ public final class LifestealCore extends JavaPlugin {
                     String module = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "all";
                     if (module.equals("all")) {
                         boolean ok = true;
-                        for (String name : List.of("messages", "shop", "boosters", "scoreboard", "bounty", "itemedit", "ranks", "manage")) {
+                        for (String name : List.of("messages", "shop", "boosters", "scoreboard", "bounty", "itemedit", "ranks", "manage", "worth")) {
                             ok &= reloadModule(sender, name, false);
                         }
                         Msg.info(sender, ok ? "All safely reloadable modules have been reloaded." : "Reload finished; check the console for details.");
@@ -496,6 +499,7 @@ public final class LifestealCore extends JavaPlugin {
         try {
             switch (module) {
                 case "messages" -> Msg.load(getConfig());
+                case "worth" -> { if (worth != null) worth.reload(); }
                 case "shop" -> {
                     if (shop != null) shop = null;
                     if (isModuleEnabled("shop")) {

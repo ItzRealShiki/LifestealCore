@@ -1,0 +1,50 @@
+name: Pull Request Test Build
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lifestealcore-pr-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: LifestealCore/pom.xml
+
+      - name: Build with Maven
+        run: mvn -B -f LifestealCore/pom.xml clean package
+
+      - name: Verify plugin JAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR="LifestealCore/target/LifestealCore-1.0.21.jar"
+          test -s "$JAR"
+          jar tf "$JAR" | grep -q 'de/leon/lifesteal/economy/WorthManager.class'
+          jar tf "$JAR" | grep -q 'de/leon/lifesteal/guild/GuildManager.class'
+          jar tf "$JAR" | grep -q 'de/leon/lifesteal/dungeon/DungeonManager.class'
+          jar tf "$JAR" | grep -q 'de/leon/lifesteal/duel/DuelManager.class'
+          jar tf "$JAR" | grep -q 'de/leon/lifesteal/world/WorldResetManager.class'
+
+      - name: Upload test JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: LifestealCore-1.0.21-PR-Test
+          path: LifestealCore/target/LifestealCore-1.0.21.jar
+          if-no-files-found: error
+          retention-days: 30

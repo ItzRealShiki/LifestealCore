@@ -119,7 +119,7 @@ public final class BountyManager implements Listener {
     }
 
     public static String format(Currency currency, long amount) {
-        return currency == Currency.MONEY ? Num.format(amount) + "$" : Num.format(amount) + " " + Msg.sc("gems");
+        return currency == Currency.MONEY ? Num.format(amount) + "$" : Num.format(amount) + " " + Msg.sc("rubies");
     }
 
     public static String reward(long money, long gems) {
@@ -168,7 +168,7 @@ public final class BountyManager implements Listener {
 
         if (!eco.withdraw(placer.getUniqueId(), currency, amount, "BOUNTY_PLACE", targetName)) {
             return fail(placer, "You do not have enough {c}! (Balance: {b})",
-                    "c", Msg.sc(currency.key()), "b", format(currency, (long) eco.balance(placer, currency)));
+                    "c", Msg.sc(currency.display()), "b", format(currency, (long) eco.balance(placer, currency)));
         }
 
         long now = System.currentTimeMillis();

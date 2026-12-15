@@ -75,6 +75,7 @@ public final class WorldResetManager {
             if(!folder.startsWith(root)||!Files.isDirectory(folder)) { skipped.add(name+" (not found)");continue; }
             World loaded=Bukkit.getWorld(name);
             if(loaded!=null) {
+                if(loaded.getEnvironment()!=World.Environment.NORMAL) { skipped.add(name+" (dimension protected)");continue; }
                 if(!Bukkit.unloadWorld(loaded,true)) { skipped.add(name+" (could not unload)");continue; }
             }
             if(plugin.getConfig().getBoolean("world-reset.backup-before-delete",true)) {

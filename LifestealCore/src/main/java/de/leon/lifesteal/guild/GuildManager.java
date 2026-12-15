@@ -190,6 +190,27 @@ public final class GuildManager {
         }
     }
 
+
+    private void disband(Player player) {
+        Guild guild = guildOf(player.getUniqueId());
+        if (guild == null) {
+            Msg.err(player, "You are not in a guild");
+            return;
+        }
+        if (!isLeader(guild, player.getUniqueId())) {
+            Msg.err(player, "Only the guild leader can disband the guild");
+            return;
+        }
+        String guildName = guild.name;
+        for (UUID memberId : new ArrayList<>(guild.memberIds())) {
+            membership.remove(memberId);
+            Player online = Bukkit.getPlayer(memberId);
+            if (online != null) Msg.info(online, "Guild {guild} has been disbanded", "guild", guildName);
+        }
+        guilds.remove(guild.id);
+        save();
+    }
+
     private void leave(Player player) {
         Guild guild = guildOf(player.getUniqueId());
         if (guild == null) { Msg.err(player, "You are not in a guild"); return; }
@@ -293,7 +314,7 @@ public final class GuildManager {
         return new TabExecutor() {
             @Override
             public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-                if (args.length == 0) { Msg.info(sender, "/guild <create|invite|accept|deny|leave|kick|promote|demote|info|list|bank|dungeon>"); return true; }
+                if (args.length == 0) { Msg.info(sender, "/guild <create|invite|accept|deny|leave|kick|promote|demote|disband|info|list|bank|dungeon>"); return true; }
                 String sub = args[0].toLowerCase(Locale.ROOT);
                 if (sub.equals("list")) {
                     String list = guilds.values().stream().sorted(Comparator.comparing(g -> g.name.toLowerCase(Locale.ROOT)))
@@ -315,6 +336,7 @@ public final class GuildManager {
                     case "accept" -> accept(player);
                     case "deny" -> { invitations.remove(player.getUniqueId()); Msg.info(player, "Guild invitation declined"); }
                     case "leave" -> leave(player);
+                    case "disband" -> disband(player);
                     case "kick" -> { if (args.length < 2) Msg.info(player, "Usage: /guild kick <player>"); else kick(player, args[1]); }
                     case "promote" -> { if (args.length < 2) Msg.info(player, "Usage: /guild promote <player>"); else setRole(player, args[1], "OFFICER"); }
                     case "demote" -> { if (args.length < 2) Msg.info(player, "Usage: /guild demote <player>"); else setRole(player, args[1], "MEMBER"); }
@@ -333,7 +355,7 @@ public final class GuildManager {
 
             @Override
             public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-                if (args.length == 1) return filter(List.of("create","invite","accept","deny","leave","kick","promote","demote","info","list","bank","dungeon"), args[0]);
+                if (args.length == 1) return filter(List.of("create","invite","accept","deny","leave","kick","promote","demote","disband","info","list","bank","dungeon"), args[0]);
                 if (args.length == 2) {
                     if (args[0].equalsIgnoreCase("invite")) return online(args[1]);
                     if (args[0].equalsIgnoreCase("kick") || args[0].equalsIgnoreCase("promote") || args[0].equalsIgnoreCase("demote")) {
