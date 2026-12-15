@@ -137,9 +137,16 @@ public final class RaftTeamManager {
             }
         }
         if (matches.size() != 1) {
-            target.sendMessage(Component.text(matches.isEmpty()
-                    ? "Keine passende Einladung gefunden."
-                    : "Du hast mehrere Einladungen. Nutze /raft accept <erste-8-Zeichen-der-Besitzer-ID>.", NamedTextColor.YELLOW));
+            if (matches.isEmpty()) {
+                target.sendMessage(Component.text("Keine passende Einladung gefunden.", NamedTextColor.YELLOW));
+            } else {
+                target.sendMessage(Component.text("Du hast mehrere Einladungen. Nutze /raft accept <Besitzer-ID>:", NamedTextColor.YELLOW));
+                for (UUID owner : matches) {
+                    Player ownerPlayer = Bukkit.getPlayer(owner);
+                    String ownerName = ownerPlayer == null ? "Offline" : ownerPlayer.getName();
+                    target.sendMessage(Component.text(ownerName + " – " + owner.toString().substring(0, 8), NamedTextColor.GRAY));
+                }
+            }
             return;
         }
 
