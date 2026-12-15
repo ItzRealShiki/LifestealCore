@@ -8,7 +8,7 @@ description: An original ocean survival and raft-building experience for Paper.
 commands:
   raft:
     description: Main RaftSurvival command.
-    usage: /raft <start|info|help|give>
+    usage: /raft <start|info|craft|invite|accept|team|leave|give|help>
     aliases: [raftsurvival]
 
 permissions:
