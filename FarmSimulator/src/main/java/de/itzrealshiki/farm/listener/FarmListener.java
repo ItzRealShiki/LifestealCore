@@ -89,7 +89,9 @@ public final class FarmListener implements Listener {
         if (clicked == null || held == null) return;
 
         String customId = plugin.items().getCustomId(held);
-        if (!"starter_wooden_hoe".equals(customId) && !"white_seed".equals(customId)) return;
+        boolean hoe = "starter_wooden_hoe".equals(customId);
+        Material cropType = cropBlockFor(held, customId);
+        if (!hoe && cropType == null) return;
 
         event.setCancelled(true);
         FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
@@ -104,11 +106,22 @@ public final class FarmListener implements Listener {
             return;
         }
 
-        if ("starter_wooden_hoe".equals(customId)) {
+        if (hoe) {
             tillOneBlock(player, profile, clicked, world);
         } else {
-            plantWhiteSeed(player, clicked, held);
+            plantCrop(player, clicked, held, cropType);
         }
+    }
+
+    private Material cropBlockFor(ItemStack held, String customId) {
+        if ("white_seed".equals(customId)) return Material.WHEAT;
+
+        return switch (held.getType()) {
+            case POTATO -> Material.POTATOES;
+            case CARROT -> Material.CARROTS;
+            case BEETROOT_SEEDS -> Material.BEETROOTS;
+            default -> null;
+        };
     }
 
     private void tillOneBlock(Player player, FarmerProfile profile, Block block, World world) {
@@ -135,29 +148,49 @@ public final class FarmListener implements Listener {
         }
     }
 
-    private void plantWhiteSeed(Player player, Block farmland, ItemStack held) {
+    private void plantCrop(Player player, Block farmland, ItemStack held, Material cropType) {
         if (farmland.getType() != Material.FARMLAND) {
             player.sendMessage(Component.text("Plant on prepared Farmland.", NamedTextColor.YELLOW));
             return;
         }
+
         Block cropBlock = farmland.getRelative(0, 1, 0);
         if (!cropBlock.getType().isAir()) {
             player.sendMessage(Component.text("This spot is occupied.", NamedTextColor.RED));
             return;
         }
 
-        cropBlock.setType(Material.WHEAT, false);
-        BlockData data = cropBlock.getBlockData();
-        if (data instanceof Ageable crop) {
-            crop.setAge(0);
-            cropBlock.setBlockData(crop, false);
-        }
+        cropBlock.setType(cropType, false);
+        plugin.cropGrowth().startGrowth(cropBlock);
 
         if (player.getGameMode() != GameMode.CREATIVE) {
             if (held.getAmount() <= 1) player.getInventory().setItemInMainHand(null);
             else held.setAmount(held.getAmount() - 1);
         }
-        player.sendActionBar(Component.text("Planted.", NamedTextColor.GREEN));
+
+        int seconds = plugin.getConfig().getInt(
+                "growth.times-seconds." + cropType.name(), defaultGrowthTime(cropType));
+        player.sendActionBar(Component.text(cropName(cropType) + " planted • " + seconds + "s", NamedTextColor.GREEN));
+    }
+
+    private int defaultGrowthTime(Material cropType) {
+        return switch (cropType) {
+            case WHEAT -> 12;
+            case CARROTS -> 24;
+            case BEETROOTS -> 30;
+            case POTATOES -> 40;
+            default -> 30;
+        };
+    }
+
+    private String cropName(Material cropType) {
+        return switch (cropType) {
+            case WHEAT -> "Wheat";
+            case CARROTS -> "Carrots";
+            case POTATOES -> "Potatoes";
+            case BEETROOTS -> "Beetroot";
+            default -> cropType.name();
+        };
     }
 
     @EventHandler
@@ -173,7 +206,8 @@ public final class FarmListener implements Listener {
             return;
         }
 
-        if (block.getType() != Material.WHEAT) {
+        Material cropType = block.getType();
+        if (!isCrop(cropType)) {
             event.setCancelled(true);
             return;
         }
@@ -187,17 +221,50 @@ public final class FarmListener implements Listener {
         BlockData data = block.getBlockData();
         if (!(data instanceof Ageable crop) || crop.getAge() < crop.getMaximumAge()) {
             event.setCancelled(true);
-            player.sendMessage(Component.text("Not ready yet.", NamedTextColor.YELLOW));
+            player.sendMessage(Component.text("Not ready yet. Wait for it to grow.", NamedTextColor.YELLOW));
             return;
         }
 
         event.setCancelled(true);
+        plugin.cropGrowth().remove(block);
         block.setType(Material.AIR, false);
-        int wheatAmount = ThreadLocalRandom.current().nextInt(1, 4);
-        int seedAmount = ThreadLocalRandom.current().nextInt(1, 3);
-        giveOrDrop(player, new ItemStack(Material.WHEAT, wheatAmount));
-        giveOrDrop(player, plugin.items().createWhiteSeeds(seedAmount));
-        player.sendActionBar(Component.text("+" + wheatAmount + " Wheat  +" + seedAmount + " Seeds", NamedTextColor.GREEN));
+        harvest(player, cropType);
+    }
+
+    private boolean isCrop(Material material) {
+        return material == Material.WHEAT || material == Material.CARROTS
+                || material == Material.POTATOES || material == Material.BEETROOTS;
+    }
+
+    private void harvest(Player player, Material cropType) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        switch (cropType) {
+            case WHEAT -> {
+                int wheat = random.nextInt(1, 4);
+                int seeds = random.nextInt(1, 3);
+                giveOrDrop(player, new ItemStack(Material.WHEAT, wheat));
+                giveOrDrop(player, plugin.items().createWhiteSeeds(seeds));
+                player.sendActionBar(Component.text("+" + wheat + " Wheat  +" + seeds + " Seeds", NamedTextColor.GREEN));
+            }
+            case POTATOES -> {
+                int amount = random.nextInt(2, 5);
+                giveOrDrop(player, new ItemStack(Material.POTATO, amount));
+                player.sendActionBar(Component.text("+" + amount + " Potatoes", NamedTextColor.GREEN));
+            }
+            case CARROTS -> {
+                int amount = random.nextInt(1, 4);
+                giveOrDrop(player, new ItemStack(Material.CARROT, amount));
+                player.sendActionBar(Component.text("+" + amount + " Carrots", NamedTextColor.GREEN));
+            }
+            case BEETROOTS -> {
+                int amount = random.nextInt(1, 4);
+                int seeds = random.nextInt(1, 3);
+                giveOrDrop(player, new ItemStack(Material.BEETROOT, amount));
+                giveOrDrop(player, new ItemStack(Material.BEETROOT_SEEDS, seeds));
+                player.sendActionBar(Component.text("+" + amount + " Beetroot  +" + seeds + " Seeds", NamedTextColor.GREEN));
+            }
+            default -> { }
+        }
     }
 
     @EventHandler

@@ -2,6 +2,7 @@ package de.itzrealshiki.farm;
 
 import de.itzrealshiki.farm.command.FarmCommand;
 import de.itzrealshiki.farm.data.FarmerDataStore;
+import de.itzrealshiki.farm.growth.FarmCropGrowthManager;
 import de.itzrealshiki.farm.gui.FarmGuiManager;
 import de.itzrealshiki.farm.items.FarmItemFactory;
 import de.itzrealshiki.farm.listener.FarmListener;
@@ -22,6 +23,7 @@ public final class FarmSimulatorPlugin extends JavaPlugin {
     private FarmItemFactory itemFactory;
     private PlotManager plotManager;
     private FarmWorldManager farmWorldManager;
+    private FarmCropGrowthManager cropGrowthManager;
     private FarmGuiManager guiManager;
     private StallManager stallManager;
     private DiagnosticLog diagnosticLog;
@@ -47,6 +49,8 @@ public final class FarmSimulatorPlugin extends JavaPlugin {
         itemFactory = new FarmItemFactory(this);
         plotManager = new PlotManager(this);
         farmWorldManager = new FarmWorldManager(this);
+        cropGrowthManager = new FarmCropGrowthManager(this);
+        cropGrowthManager.load();
         guiManager = new FarmGuiManager(this);
         stallManager = new StallManager(this);
         manageManager = new ManageManager(this);
@@ -66,11 +70,12 @@ public final class FarmSimulatorPlugin extends JavaPlugin {
         }
 
         getLogger().info("FarmSimulator " + getDescription().getVersion()
-                + " enabled. Each player receives a separate flat farm world.");
+                + " enabled. Each player has a private farm with custom crop growth times.");
     }
 
     @Override
     public void onDisable() {
+        if (cropGrowthManager != null) cropGrowthManager.close();
         if (farmerDataStore != null) farmerDataStore.save();
         if (diagnosticLog != null) diagnosticLog.close();
     }
@@ -82,6 +87,7 @@ public final class FarmSimulatorPlugin extends JavaPlugin {
     public FarmItemFactory items() { return itemFactory; }
     public PlotManager plots() { return plotManager; }
     public FarmWorldManager farmWorlds() { return farmWorldManager; }
+    public FarmCropGrowthManager cropGrowth() { return cropGrowthManager; }
     public FarmGuiManager guis() { return guiManager; }
     public StallManager stalls() { return stallManager; }
     public DiagnosticLog diagnostics() { return diagnosticLog; }

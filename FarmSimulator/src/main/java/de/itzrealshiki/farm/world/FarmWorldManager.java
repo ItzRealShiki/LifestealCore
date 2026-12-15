@@ -10,7 +10,6 @@ import org.bukkit.WorldCreator;
 import org.bukkit.WorldType;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.Leaves;
-import org.bukkit.scheduler.BukkitTask;
 
 import java.util.Random;
 import java.util.UUID;
@@ -80,7 +79,8 @@ public final class FarmWorldManager {
         world.setGameRule(GameRule.DO_MOB_SPAWNING, false);
         world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
         world.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
-        world.setGameRule(GameRule.RANDOM_TICK_SPEED, 3);
+        // CropGrowthManager controls crop age, not vanilla random ticks.
+        world.setGameRule(GameRule.RANDOM_TICK_SPEED, 0);
         world.setTime(1000L);
         world.setStorm(false);
         world.setThundering(false);

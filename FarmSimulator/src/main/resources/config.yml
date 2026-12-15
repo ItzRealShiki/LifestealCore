@@ -10,6 +10,13 @@ shop:
   white-seed-pack-size: 5
   white-seed-pack-price: 20
 
+growth:
+  times-seconds:
+    WHEAT: 12
+    CARROTS: 24
+    BEETROOTS: 30
+    POTATOES: 40
+
 sell:
   crops:
     WHEAT: 5

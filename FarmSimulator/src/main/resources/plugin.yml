@@ -1,9 +1,9 @@
 name: FarmSimulator
-version: '0.1.2'
+version: '0.1.3'
 main: de.itzrealshiki.farm.FarmSimulatorPlugin
 api-version: '26.2'
 author: ItzRealShiki
-description: A farming simulator with personal farm worlds, crops and shops.
+description: A farming simulator with personal farm worlds, custom crop growth and selling.
 
 commands:
   farm:
