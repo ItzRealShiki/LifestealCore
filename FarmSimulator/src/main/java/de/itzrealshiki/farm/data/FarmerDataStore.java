@@ -43,12 +43,11 @@ public final class FarmerDataStore {
             profile = new FarmerProfile(
                     uuid, nextPlotId++,
                     plugin.getConfig().getInt("economy.starting-balance", 100),
-                    0, 0, 0, false, false, false, false
+                    0, 0, 0, false, false, false, false, false
             );
             profiles.put(uuid, profile);
             save();
-            plugin.getLogger().info("Created a new farmer profile for " + uuid
-                    + " with plot ID " + profile.getPlotId() + ".");
+            plugin.getLogger().info("Created a new farmer profile for " + uuid + ".");
             return profile;
         }
 
@@ -67,6 +66,7 @@ public final class FarmerDataStore {
                 section.getInt("plot-z", 0),
                 section.getInt("platform-y", 0),
                 section.getBoolean("plot-created", false),
+                section.getBoolean("personal-world-initialized", false),
                 section.getBoolean("starter-hoe-received", false),
                 section.getBoolean("tutorial-seen", false),
                 section.getBoolean("land-prepared", false)
@@ -86,6 +86,7 @@ public final class FarmerDataStore {
             data.set(path + ".plot-z", profile.getPlotZ());
             data.set(path + ".platform-y", profile.getPlatformY());
             data.set(path + ".plot-created", profile.hasPlotCreated());
+            data.set(path + ".personal-world-initialized", profile.isPersonalWorldInitialized());
             data.set(path + ".starter-hoe-received", profile.hasStarterHoeReceived());
             data.set(path + ".tutorial-seen", profile.hasTutorialSeen());
             data.set(path + ".land-prepared", profile.isLandPrepared());
