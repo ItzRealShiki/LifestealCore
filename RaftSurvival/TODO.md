@@ -13,34 +13,36 @@
 
 ## 0.3.0 – Crafting and cooperative survival
 - [x] Custom crafting GUI and material recipes
-- [x] Empty-bottle ocean-water collection
-- [x] Timed water purifier with driftwood fuel
+- [x] Empty-bottle ocean-water collection and water purification
 - [x] Individual hunger meter and food preparation
 - [x] Grill station and cooked custom fish
-- [x] Additional raft pieces: rails, storage, lanterns and utility stations
-- [x] Team invitations, shared raft coordinates and shared salvage
-- [x] Team build-area protection and persistent team membership
+- [x] Additional raft pieces and team sharing
 
-## 0.3.1 – World and starter fixes
+## 0.3.1 – Terrain and starter fixes
 - [x] Layered underwater seabed with sand, gravel, clay and mud
-- [x] Continuous unbreakable deepslate bottom layer instead of bedrock
-- [x] One-time reset of the plugin-owned ocean world and RaftSurvival progress
-- [x] One-time repair of empty starter barrels for existing players
+- [x] Deepslate floor instead of bedrock
+- [x] Starter barrel initialization marker and verification
 
-## 0.4.x – Ocean life and exploration
-- [ ] More original fish families, size variants and seasonal catches
+## 0.4.0 – Full reset and administration
+- [x] Offline one-time reset of every detected server world folder
+- [x] Two-step confirmation and persistent once-only marker
+- [x] Main world, Nether, End and extra plugin worlds included in reset scope
+- [x] Safe startup gate until the offline reset helper has completed
+- [x] Persistent warning/error log with stack traces
+- [x] /manage dashboard for worlds, players, plugins and RaftSurvival controls
+- [x] Starter barrel inspection and administrative repair command
+
+## 0.5.x – Advanced building and exploration
+- [ ] Connected raft-piece tracking and safe expansion
+- [ ] Placement previews and rotation controls
+- [ ] More fish families, size variants and seasonal catches
 - [ ] Floating points of interest and abandoned supply caches
 - [ ] Ocean weather and environmental events
 - [ ] Underwater resource gathering and exploration progression
-
-## 0.5.x – Advanced building and multiplayer
-- [ ] Connected raft-piece tracking and safe expansion
-- [ ] Placement previews and rotation controls
-- [ ] Team ownership permissions and shared progression options
-- [ ] Player-safe raft visits, team storage permissions and moderation tools
 - [ ] Raft upgrades, sails and movement
 
 ## 1.0.0 – Release quality
+- [ ] Shared storage permissions and richer team ownership options
 - [ ] Full configuration and localization
 - [ ] Data migration, backup and recovery tools
 - [ ] Performance profiling and automated integration tests
