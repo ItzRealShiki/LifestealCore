@@ -1,29 +1,63 @@
 # RaftSurvival
 
-RaftSurvival is a standalone Paper plugin that turns a dedicated ocean world into a cooperative raft-survival mode. It is maintained separately inside this repository and does not replace or modify LifestealCore.
+RaftSurvival is a standalone Paper plugin for cooperative ocean survival and raft building. It is maintained separately inside this repository and does not replace LifestealCore.
 
-## Current release: 0.3.1
+## Current release: 0.4.0
 
-- Generated endless-ocean world with a layered seabed: sand, gravel, clay, mud, stone and deep layers.
-- A continuous deepslate layer at the bottom of the world replaces bedrock and is protected from player mining.
-- One-time migration reset for the RaftSurvival ocean world and its own profile/team files.
-- Persistent profiles with individual thirst and hunger.
-- Ten original fish species, fishing loot, floating salvage and a reusable drift net.
-- A crafting GUI opened with `/raft craft`.
-- Craftable raft planks, railings, storage barrels, lanterns, a water purifier and a grill.
-- Collect a bottle of ocean water with an empty glass bottle, then purify it using one piece of driftwood.
-- Cook custom fish at the grill using one piece of driftwood. Cooked fish restores hunger.
-- Fresh water restores thirst. Drinking salt water and eating raw custom fish are blocked.
-- Cooperative raft teams: invite players, share the raft/build area/salvage, and retain personal hunger and thirst.
-- Existing players with an empty starter barrel receive a one-time starter-supply repair the next time they use `/raft start`.
+- Endless generated ocean with a varied seabed: sand, gravel, clay, mud, stone and deep layers.
+- The lowest world layer is a continuous deepslate floor instead of bedrock. Paper's separate bedrock-generation stage is overridden, and player breaking of the bottom layer is blocked.
+- A one-time full-server world reset helper, designed to run while the server is shut down.
+- Persistent player profiles with individual thirst and hunger.
+- Ten original custom fish species, fishing, floating salvage and drift-net collection.
+- Crafting GUI, raft planks, railings, storage, lanterns, water purifier and grill.
+- Salt-water collection and purification; cooked fish restores hunger.
+- Cooperative teams sharing the raft, build area and salvage pool.
+- Starter barrel inventory is written to a block-state snapshot, verified after update and marked with block persistent data.
+- Existing empty starter barrels can be repaired with `/manage barrel <player>`.
+- `/manage` admin dashboard for server overview, loaded worlds, online players, installed plugins, RaftSurvival controls, saving and diagnostics.
 
-## Important: one-time world reset
+## Important: one-time reset of ALL server worlds
 
-On the first startup of 0.3.1, the plugin deletes and regenerates **only its own configured ocean world** (default: `raft-ocean`). It also clears the RaftSurvival-only `profiles.yml` and `teams.yml`, so RaftSurvival raft positions, team memberships and progress restart cleanly.
+This version deliberately performs the full reset offline. Bukkit/Paper has already loaded the main world before a plugin's `onEnable` runs, so deleting every world folder from inside a running plugin is unsafe.
 
-The reset is protected by `plugins/RaftSurvival/ocean-world-reset-0.3.1.done`. Once that marker exists, later restarts never delete the ocean world or its player data again. Do not remove the marker unless you intentionally want to trigger the reset again.
+1. Back up the entire server folder first. This operation is destructive and does not make a backup for you.
+2. Install this JAR in `plugins/` and start the server once. RaftSurvival creates the reset helper files and stays disabled until the reset is completed.
+3. Stop Paper completely.
+4. Run `plugins/RaftSurvival/reset-all-worlds-once.bat`.
+5. Confirm by typing `SERVER IS STOPPED`, then `DELETE ALL WORLDS`.
+6. Start Paper again.
 
-The server's main world, Nether, End, and worlds belonging to other plugins are deliberately **not** deleted. A plugin cannot safely wipe all loaded server worlds while they are in use. Back up the entire server before any manual full-server world wipe.
+The script finds directories containing Minecraft `level.dat` files throughout the server directory, including the main world, Nether, End and additional worlds created by plugins or multiworld managers. It deletes those world directories and clears RaftSurvival's own player/team data. It keeps plugins, configuration files, server.properties, permissions and logs. Paper recreates its default worlds on the next start, and RaftSurvival creates its ocean world with the new generator.
+
+The marker `plugins/RaftSurvival/all-worlds-reset-0.4.0.done` prevents the reset from running again. Later restarts will not delete worlds. The helper also asks for two exact confirmations and refuses to write the completion marker if deletion fails.
+
+## Manage dashboard
+
+Only players or console senders with `raft.admin` can use management commands. The permission defaults to operators.
+
+- `/manage` – open the dashboard.
+- The dashboard can view loaded worlds, online players, installed plugins and plugin diagnostic entries.
+- It can toggle RaftSurvival hunger, thirst and salvage systems; reload the RaftSurvival config; save profiles, teams and loaded worlds.
+- `/manage logs` – show recent RaftSurvival warnings/errors and stack traces.
+- `/manage barrel <player>` – inspect and repair an empty starter barrel without overwriting a non-empty inventory.
+- `/manage worlds`, `/manage players`, `/manage plugins` – text views for console.
+- `/manage tp <world>` – teleport an admin to a loaded world spawn.
+
+The dashboard is a safe server overview and RaftSurvival control panel. It does not execute arbitrary console commands or change the configuration of unrelated plugins.
+
+Diagnostic entries are stored at `plugins/RaftSurvival/logs/diagnostics.log`. The plugin writes warnings and errors from its own logger, including stack traces.
+
+## Player commands
+
+- `/raft start` – Create your raft or return to your team's shared raft.
+- `/raft info` – View thirst, hunger, raft progress and team.
+- `/raft craft` – Open the crafting interface.
+- `/raft invite <player>` – Invite an online player (raft owner only).
+- `/raft accept` – Accept your pending invite.
+- `/raft team` – List team members.
+- `/raft leave` – Leave your team or disband your own team.
+
+Admins with `raft.admin` can use `/raft give <player> <item-id> [amount]` to test resources, stations and fish.
 
 ## Requirements
 
@@ -39,34 +73,7 @@ From the repository root:
 mvn -B -f RaftSurvival/pom.xml clean package
 ```
 
-The output is `RaftSurvival/target/RaftSurvival-0.3.1.jar`.
-
-## Player commands
-
-- `/raft start` – Create your raft or return to your team's shared raft.
-- `/raft info` – View thirst, hunger, raft progress and team.
-- `/raft craft` – Open the crafting interface.
-- `/raft invite <player>` – Invite an online player (raft owner only).
-- `/raft accept` – Accept your pending invite. If you have multiple invites, use the owner's first eight UUID characters.
-- `/raft team` – List team members.
-- `/raft leave` – Leave your team or disband your own team.
-
-Admins with `raft.admin` can use `/raft give <player> <item-id> [amount]` to test resources, stations and fish.
-
-## First test loop
-
-1. Run `/raft start` and open the starter barrel.
-2. Collect floating salvage with the drift net and fish with the fishing rod.
-3. Use `/raft craft` to make the purifier and grill.
-4. Collect ocean water using an empty glass bottle. Hold the salt water and right-click the purifier; it also consumes one driftwood.
-5. Hold a caught custom fish and right-click the grill; it consumes one driftwood.
-6. Drink the fresh water and eat the cooked fish to restore personal thirst and hunger.
-7. Craft planks, railings, storage and lanterns to expand the raft.
-8. Invite a friend with `/raft invite <player>`; they accept with `/raft accept` and travel to you with `/raft start`.
-
-## Configuration
-
-The generated `plugins/RaftSurvival/config.yml` controls world generation, raft spacing/build radius, the one-time ocean-world reset, thirst/hunger drain, fishing/salvage rates, and team size/invitation expiry.
+The output is `RaftSurvival/target/RaftSurvival-0.4.0.jar`.
 
 ## Design note
 
