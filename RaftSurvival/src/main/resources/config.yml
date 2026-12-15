@@ -2,7 +2,6 @@ world:
   name: raft-ocean
   sea-level: 62
   raft-spacing: 64
-  reset-raft-world-once: true
 
 raft:
   starter-size: 3
