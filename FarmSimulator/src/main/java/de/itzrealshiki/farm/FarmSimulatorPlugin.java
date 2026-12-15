@@ -10,21 +10,18 @@ import de.itzrealshiki.farm.manage.DiagnosticLog;
 import de.itzrealshiki.farm.manage.ManageManager;
 import de.itzrealshiki.farm.npc.StallManager;
 import de.itzrealshiki.farm.plot.PlotManager;
-import org.bukkit.Bukkit;
-import org.bukkit.GameRule;
+import de.itzrealshiki.farm.world.FarmWorldManager;
 import org.bukkit.NamespacedKey;
-import org.bukkit.World;
-import org.bukkit.WorldCreator;
-import org.bukkit.WorldType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class FarmSimulatorPlugin extends JavaPlugin {
     private NamespacedKey itemIdKey;
     private NamespacedKey npcRoleKey;
-    private World farmWorld;
+    private NamespacedKey npcOwnerKey;
     private FarmerDataStore farmerDataStore;
     private FarmItemFactory itemFactory;
     private PlotManager plotManager;
+    private FarmWorldManager farmWorldManager;
     private FarmGuiManager guiManager;
     private StallManager stallManager;
     private DiagnosticLog diagnosticLog;
@@ -36,6 +33,7 @@ public final class FarmSimulatorPlugin extends JavaPlugin {
         diagnosticLog = new DiagnosticLog(this);
         itemIdKey = new NamespacedKey(this, "farm_item");
         npcRoleKey = new NamespacedKey(this, "farm_npc_role");
+        npcOwnerKey = new NamespacedKey(this, "farm_npc_owner");
 
         try {
             farmerDataStore = new FarmerDataStore(this);
@@ -46,35 +44,11 @@ public final class FarmSimulatorPlugin extends JavaPlugin {
             return;
         }
 
-        String worldName = getConfig().getString("world.name", "farm-world");
-        farmWorld = Bukkit.getWorld(worldName);
-        if (farmWorld == null) {
-            WorldCreator creator = new WorldCreator(worldName);
-            creator.environment(World.Environment.NORMAL);
-            creator.type(WorldType.FLAT);
-            farmWorld = creator.createWorld();
-        }
-
-        if (farmWorld == null) {
-            getLogger().severe("Could not load or create the farming world '" + worldName + "'.");
-            getServer().getPluginManager().disablePlugin(this);
-            return;
-        }
-
-        farmWorld.setGameRule(GameRule.DO_MOB_SPAWNING, false);
-        farmWorld.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
-        farmWorld.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
-        farmWorld.setGameRule(GameRule.RANDOM_TICK_SPEED, 3);
-        farmWorld.setTime(1000L);
-        farmWorld.setStorm(false);
-        farmWorld.setThundering(false);
-        farmWorld.getWorldBorder().setSize(200_000.0);
-
         itemFactory = new FarmItemFactory(this);
         plotManager = new PlotManager(this);
+        farmWorldManager = new FarmWorldManager(this);
         guiManager = new FarmGuiManager(this);
         stallManager = new StallManager(this);
-        stallManager.setup(farmWorld);
         manageManager = new ManageManager(this);
 
         getServer().getPluginManager().registerEvents(new FarmListener(this), this);
@@ -89,13 +63,10 @@ public final class FarmSimulatorPlugin extends JavaPlugin {
         }
         if (getCommand("manage") != null) {
             getCommand("manage").setExecutor(manageManager);
-            getCommand("manage").setTabCompleter(manageManager);
         }
 
         getLogger().info("FarmSimulator " + getDescription().getVersion()
-                + " enabled. Farming world: " + worldName
-                + ". Starter fields are 5x5 Dirt; White Seeds grow into Wheat."
-                + ". Crafting and manufacturing stations are disabled.");
+                + " enabled. Each player receives a separate flat farm world.");
     }
 
     @Override
@@ -106,10 +77,11 @@ public final class FarmSimulatorPlugin extends JavaPlugin {
 
     public NamespacedKey itemIdKey() { return itemIdKey; }
     public NamespacedKey npcRoleKey() { return npcRoleKey; }
-    public World farmWorld() { return farmWorld; }
+    public NamespacedKey npcOwnerKey() { return npcOwnerKey; }
     public FarmerDataStore farmers() { return farmerDataStore; }
     public FarmItemFactory items() { return itemFactory; }
     public PlotManager plots() { return plotManager; }
+    public FarmWorldManager farmWorlds() { return farmWorldManager; }
     public FarmGuiManager guis() { return guiManager; }
     public StallManager stalls() { return stallManager; }
     public DiagnosticLog diagnostics() { return diagnosticLog; }
@@ -127,6 +99,6 @@ public final class FarmSimulatorPlugin extends JavaPlugin {
     }
 
     public int wheatSellPrice() {
-        return Math.max(1, getConfig().getInt("sell.wheat-price", 5));
+        return Math.max(1, getConfig().getInt("sell.crops.WHEAT", 5));
     }
 }
