@@ -8,6 +8,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.io.FileInputStream;
+import java.util.Properties;
+import java.util.Set;
 import java.util.Comparator;
 import java.util.stream.Stream;
 
@@ -47,6 +50,12 @@ public final class OneTimeWorldReset {
                 return false;
             }
 
+            if (isDefaultServerWorld(container, target)) {
+                plugin.getLogger().severe("Refusing to reset '" + worldName
+                        + "' because it is the server's main world, Nether or End. Change world.name to a dedicated RaftSurvival world.");
+                return false;
+            }
+
             deleteRecursively(targetPath);
             Files.deleteIfExists(new File(plugin.getDataFolder(), "profiles.yml").toPath());
             Files.deleteIfExists(new File(plugin.getDataFolder(), "teams.yml").toPath());
@@ -63,6 +72,22 @@ public final class OneTimeWorldReset {
             plugin.getLogger().severe("One-time ocean world reset failed: " + exception.getMessage());
             return false;
         }
+    }
+
+    private boolean isDefaultServerWorld(File container, File target) throws IOException {
+        File propertiesFile = new File(container, "server.properties");
+        Properties properties = new Properties();
+        if (propertiesFile.isFile()) {
+            try (FileInputStream input = new FileInputStream(propertiesFile)) {
+                properties.load(input);
+            }
+        }
+        String levelName = properties.getProperty("level-name", "world").trim();
+        Set<String> protectedNames = Set.of(levelName, levelName + "_nether", levelName + "_the_end");
+        for (String protectedName : protectedNames) {
+            if (new File(container, protectedName).getCanonicalFile().equals(target)) return true;
+        }
+        return false;
     }
 
     private void deleteRecursively(Path path) throws IOException {
