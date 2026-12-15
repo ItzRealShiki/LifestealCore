@@ -36,7 +36,7 @@ public final class BountyCommand implements TabExecutor {
                 Player p = requirePlayer(sender);
                 if (p == null) return true;
                 if (args.length < 3) {
-                    Msg.info(p, "Usage: /bounty set <player> <amount> [money|gems]");
+                    Msg.info(p, "Usage: /bounty set <player> <amount> [money|rubies]");
                     return true;
                 }
                 OfflinePlayer target = findPlayer(args[1]);
@@ -55,7 +55,7 @@ public final class BountyCommand implements TabExecutor {
                 if (args.length >= 4) {
                     currency = Currency.parse(args[3]);
                     if (currency == null) {
-                        Msg.err(p, "Invalid currency! Use money or gems");
+                        Msg.err(p, "Invalid currency! Use money or rubies");
                         return true;
                     }
                 }
@@ -99,7 +99,7 @@ public final class BountyCommand implements TabExecutor {
             }
             default -> {
                 Msg.info(sender, "/bounty - open the menu");
-                Msg.info(sender, "/bounty set <player> <amount> [money|gems] - place a bounty");
+                Msg.info(sender, "/bounty set <player> <amount> [money|rubies] - place a bounty");
                 Msg.info(sender, "/bounty list - active bounties");
                 Msg.info(sender, "/bounty info <player> - bounty details");
                 if (sender.hasPermission("Admin.Core")) Msg.info(sender, "/bounty remove <player> [norefund] - remove a bounty");
@@ -141,7 +141,7 @@ public final class BountyCommand implements TabExecutor {
             if (sub.equals("set") || sub.equals("add")) options.addAll(List.of("1000", "5000", "10k", "50k"));
             else if (sub.equals("remove")) options.add("norefund");
         } else if (args.length == 4 && (sub.equals("set") || sub.equals("add"))) {
-            options.addAll(List.of("money", "gems"));
+            options.addAll(List.of("money", "rubies"));
         }
         return EcoCommands.filter(options, args[args.length - 1]);
     }

@@ -4,7 +4,7 @@ import java.util.Locale;
 
 public enum Currency {
     MONEY("money", "Money"),
-    GEMS("gems", "Gems");
+    GEMS("gems", "Rubies");
 
     private final String key;
     private final String display;
@@ -30,7 +30,7 @@ public enum Currency {
         if (input == null) return null;
         return switch (input.toLowerCase(Locale.ROOT)) {
             case "money", "m", "$", "geld" -> MONEY;
-            case "gems", "gem", "g" -> GEMS;
+            case "gems", "gem", "g", "rubies", "ruby", "rubine", "rubin", "rubins" -> GEMS;
             default -> null;
         };
     }

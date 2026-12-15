@@ -39,12 +39,12 @@ public final class EcoCommands {
                     return true;
                 }
                 if (args.length < 3) {
-                    Msg.info(player, "Usage: /pay <money|gems> <player> <amount>");
+                    Msg.info(player, "Usage: /pay <money|rubies> <player> <amount>");
                     return true;
                 }
                 Currency currency = Currency.parse(args[0]);
                 if (currency == null) {
-                    Msg.err(player, "Invalid currency! Use money or gems");
+                    Msg.err(player, "Invalid currency! Use money or rubies");
                     return true;
                 }
                 Player target = Bukkit.getPlayerExact(args[1]);
@@ -66,7 +66,7 @@ public final class EcoCommands {
                     return true;
                 }
                 if (!eco.withdraw(player.getUniqueId(), currency, amount, "PAY_OUT", target.getName())) {
-                    Msg.err(player, "You do not have enough {cur}", "cur", Msg.sc(currency.key()));
+                    Msg.err(player, "You do not have enough {cur}", "cur", Msg.sc(currency.display()));
                     plugin.sound(player, "error");
                     return true;
                 }
@@ -84,7 +84,7 @@ public final class EcoCommands {
 
             @Override
             public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-                if (args.length == 1) return filter(List.of("money", "gems"), args[0]);
+                if (args.length == 1) return filter(List.of("money", "rubies"), args[0]);
                 if (args.length == 2) return onlineNames(sender, args[1]);
                 if (args.length == 3) return filter(List.of("100", "1k", "10k", "1m"), args[2]);
                 return List.of();
@@ -150,8 +150,47 @@ public final class EcoCommands {
         }
         recipient.sendMessage(Component.text(Msg.sc("Money: "), NamedTextColor.GRAY)
                 .append(Component.text(moneyText, NamedTextColor.GREEN)));
-        recipient.sendMessage(Component.text(Msg.sc("Gems: "), NamedTextColor.GRAY)
+        recipient.sendMessage(Component.text(Msg.sc("Rubies: "), NamedTextColor.GRAY)
                 .append(Component.text(gemsText, NamedTextColor.AQUA)));
+    }
+
+
+    public TabExecutor rubies() {
+        return new TabExecutor() {
+            @Override
+            public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+                if (!(sender instanceof Player player)) {
+                    Msg.err(sender, "Only players can check their own Rubies balance");
+                    return true;
+                }
+                double balance = eco.balance(player, Currency.GEMS);
+                Msg.info(player, "Your balance: {amount} Rubies", "amount", Num.format(balance));
+                return true;
+            }
+            @Override
+            public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+                return List.of();
+            }
+        };
+    }
+
+    public TabExecutor payRubies() {
+        return new TabExecutor() {
+            @Override
+            public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+                if (args.length < 2) {
+                    Msg.info(sender, "Usage: /payrubies <player> <amount>");
+                    return true;
+                }
+                return pay().onCommand(sender, command, "pay", new String[]{"rubies", args[0], args[1]});
+            }
+            @Override
+            public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+                if (args.length == 1) return onlineNames(sender, args[0]);
+                if (args.length == 2) return filter(List.of("1", "10", "100", "1k"), args[1]);
+                return List.of();
+            }
+        };
     }
 
     public TabExecutor eco() {
@@ -163,12 +202,12 @@ public final class EcoCommands {
                     return true;
                 }
                 if (args.length < 3) {
-                    Msg.info(sender, "Usage: /eco <money|gems> <give|remove|check> <player> [amount]");
+                    Msg.info(sender, "Usage: /eco <money|rubies> <give|remove|check> <player> [amount]");
                     return true;
                 }
                 Currency currency = Currency.parse(args[0]);
                 if (currency == null) {
-                    Msg.err(sender, "Invalid currency! Use money or gems");
+                    Msg.err(sender, "Invalid currency! Use money or rubies");
                     return true;
                 }
                 String action = args[1].toLowerCase(Locale.ROOT);
@@ -186,7 +225,7 @@ public final class EcoCommands {
                 } else {
                     if (args.length < 4) {
                         Msg.info(sender, "Usage: /eco {cur} {action} {player} <amount>",
-                                "cur", currency.key(), "action", action, "player", args[2]);
+                                "cur", currency.display(), "action", action, "player", args[2]);
                         return true;
                     }
                     amount = Num.parse(args[3]);

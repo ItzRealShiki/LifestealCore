@@ -42,7 +42,7 @@ public final class StatementMenu extends Menu {
         this.currency = currency;
         create(54, Component.text(Msg.sc("Statement"), NamedTextColor.DARK_GRAY)
                 .append(Component.text(" | ", NamedTextColor.DARK_GRAY))
-                .append(Component.text(targetName + " (" + currency.key() + ")", Msg.NEUTRAL)));
+                .append(Component.text(targetName + " (" + currency.display() + ")", Msg.NEUTRAL)));
     }
 
     public void show(Player viewer, int newPage) {
@@ -75,7 +75,7 @@ public final class StatementMenu extends Menu {
             lore.add(Msg.item("By: {a}", NamedTextColor.GRAY, "a", t.actor() == null || t.actor().isEmpty() ? "-" : t.actor()));
             lore.add(Msg.item("Date: {d}", NamedTextColor.GRAY, "d", DATE.format(Instant.ofEpochMilli(t.time()))));
             set(slot++, Items.of(in ? Material.LIME_DYE : Material.RED_DYE,
-                    Msg.item((in ? "+" : "-") + "{a} " + currency.key(), in ? Msg.GOOD : Msg.BAD,
+                    Msg.item((in ? "+" : "-") + "{a} " + currency.display(), in ? Msg.GOOD : Msg.BAD,
                             "a", Num.format(Math.abs(t.amount()))), lore));
         }
         if (page > 0) set(PREV, Items.of(Material.ARROW, "Previous page", Msg.NEUTRAL));

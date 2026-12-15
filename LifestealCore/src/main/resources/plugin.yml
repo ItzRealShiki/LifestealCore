@@ -53,10 +53,10 @@ commands:
     usage: /ranks editor
     permission: Admin.Core
   pay:
-    description: Send money or gems to another player
-    usage: /pay <money|gems> <player> <amount>
+    description: Send Money or Rubies to another player
+    usage: /pay <money|rubies> <player> <amount>
   bal:
-    description: Shows the balance of money and gems
+    description: Shows the balance of Money and Rubies
     usage: /bal [player]
     aliases: [balance]
   shop:
@@ -67,8 +67,15 @@ commands:
     usage: /sell
   eco:
     description: Economy administration and account statements
-    usage: /eco <money|gems> <give|remove|check> <player> [amount]
+    usage: /eco <money|rubies> <give|remove|check> <player> [amount]
     permission: Admin.Core
+  rubies:
+    description: Shows your Rubies balance
+    usage: /rubies
+  payrubies:
+    description: Sends Rubies to another player
+    usage: /payrubies <player> <amount>
+    aliases: [payrubine]
   booster:
     description: Booster menu
     usage: /booster [gui|give <player> <booster> [amount]]
@@ -120,6 +127,27 @@ commands:
     description: Opens the bounty menu
     usage: /bounty
     aliases: [bounties]
+  worth:
+    description: Checks the configured value of the item in your hand
+    usage: /worth [reload]
+  guild:
+    description: Guild management
+    usage: /guild <create|invite|accept|leave|bank|dungeon>
+    aliases: [gilde]
+  dungeon:
+    description: Enter a dungeon run
+    usage: /dungeon <easy|normal|hard>
+  duel:
+    description: Challenge a player to a duel
+    usage: /duel <player|accept|deny|forfeit>
+  gduel:
+    description: Challenge another guild to a guild duel
+    usage: /gduel <guild|accept|join|leave|start>
+    aliases: [gildenduel]
+  manage:
+    description: Open the LifestealCore admin dashboard
+    usage: /manage [status|help]
+    permission: Admin.Core
   stats:
     description: View player statistics or open the admin stats editor
     usage: /stats [player] [editor]
