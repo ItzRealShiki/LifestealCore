@@ -4,7 +4,9 @@ import de.itzrealshiki.farm.FarmSimulatorPlugin;
 import de.itzrealshiki.farm.data.FarmerProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.BlockData;
@@ -36,24 +38,28 @@ public final class FarmListener implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
-        boolean firstVisit = !profile.hasPlotCreated();
+        boolean firstVisit = !profile.isPersonalWorldInitialized();
 
-        plugin.plots().ensurePlot(profile);
-        giveStarterHoeIfNeeded(player, profile);
-        plugin.farmers().save();
-
-        if (firstVisit) {
-            player.teleport(plugin.plots().getPlotSpawn(profile));
-            player.sendMessage(Component.text(
-                    "Welcome to your farm! You have a 5x5 Dirt field and 100 Coins to get started.",
-                    NamedTextColor.GREEN));
-        }
-
-        if (!profile.hasTutorialSeen()
-                && plugin.getConfig().getBoolean("tutorial.auto-open-on-first-join", true)) {
-            profile.setTutorialSeen(true);
+        try {
+            World world = plugin.farmWorlds().getOrCreate(profile);
+            plugin.plots().ensurePlot(profile, world);
+            plugin.stalls().setup(world, player.getUniqueId());
+            giveStarterHoeIfNeeded(player, profile);
             plugin.farmers().save();
-            BukkitTaskLater.openTutorial(plugin, player);
+
+            if (firstVisit || !player.getWorld().equals(world)) {
+                player.teleport(plugin.plots().getPlotSpawn(profile, world));
+            }
+
+            if (!profile.hasTutorialSeen()
+                    && plugin.getConfig().getBoolean("tutorial.auto-open-on-first-join", true)) {
+                profile.setTutorialSeen(true);
+                plugin.farmers().save();
+                BukkitTaskLater.openTutorial(plugin, player);
+            }
+        } catch (RuntimeException exception) {
+            plugin.diagnostics().error("Could not initialize personal farm for " + player.getUniqueId(), exception);
+            player.sendMessage(Component.text("Your farm could not be loaded. Please contact an administrator.", NamedTextColor.RED));
         }
     }
 
@@ -68,9 +74,6 @@ public final class FarmListener implements Listener {
 
         if (!alreadyHasHoe && !profile.hasStarterHoeReceived()) {
             giveOrDrop(player, plugin.items().createStarterHoe());
-            player.sendMessage(Component.text(
-                    "You received an unbreakable Wooden Hoe. Right-click Dirt to till one block.",
-                    NamedTextColor.YELLOW));
         }
         profile.setStarterHoeReceived(true);
     }
@@ -89,30 +92,29 @@ public final class FarmListener implements Listener {
         if (!"starter_wooden_hoe".equals(customId) && !"white_seed".equals(customId)) return;
 
         event.setCancelled(true);
-        if (!player.getWorld().equals(plugin.farmWorld())) {
-            player.sendMessage(Component.text("Use your farming tools in the Farm World.", NamedTextColor.RED));
+        FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
+        World world = player.getWorld();
+        if (!plugin.farmWorlds().isPlayersWorld(profile, world) || !clicked.getWorld().equals(world)) {
+            player.sendMessage(Component.text("This is not your farm.", NamedTextColor.RED));
             return;
         }
 
-        FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
-        if (!plugin.plots().isInsidePlot(profile, clicked.getLocation())) {
-            player.sendMessage(Component.text("You can only work on your own 5x5 farm plot.", NamedTextColor.RED));
+        if (!plugin.plots().isInsidePlot(profile, clicked.getLocation(), world)) {
+            player.sendMessage(Component.text("You can only work on your own field.", NamedTextColor.RED));
             return;
         }
 
         if ("starter_wooden_hoe".equals(customId)) {
-            tillOneBlock(player, profile, clicked);
+            tillOneBlock(player, profile, clicked, world);
         } else {
             plantWhiteSeed(player, clicked, held);
         }
     }
 
-    private void tillOneBlock(Player player, FarmerProfile profile, Block block) {
+    private void tillOneBlock(Player player, FarmerProfile profile, Block block, World world) {
         if (block.getType() != Material.DIRT) {
             player.sendMessage(Component.text(
-                    block.getType() == Material.FARMLAND
-                            ? "This block is already Farmland."
-                            : "The Wooden Hoe can only till Dirt in your field.",
+                    block.getType() == Material.FARMLAND ? "Already prepared." : "Use the hoe on Dirt.",
                     NamedTextColor.YELLOW));
             return;
         }
@@ -124,28 +126,23 @@ public final class FarmListener implements Listener {
             block.setBlockData(farmland, false);
         }
 
-        int tilled = plugin.plots().countFarmland(profile);
-        player.sendActionBar(Component.text("Field prepared: " + tilled + "/25", NamedTextColor.GREEN));
+        int tilled = plugin.plots().countFarmland(profile, world);
+        player.sendActionBar(Component.text(tilled + "/25", NamedTextColor.GREEN));
         if (tilled >= 25 && !profile.isLandPrepared()) {
             profile.setLandPrepared(true);
             plugin.farmers().save();
-            player.sendMessage(Component.text(
-                    "Field ready! Visit the Farmer's Shop for White Seeds.",
-                    NamedTextColor.GOLD));
-            player.sendMessage(Component.text(
-                    "Great! All 25 blocks are now Farmland. Visit the Farmer's Shop NPC to buy White Seeds.",
-                    NamedTextColor.GREEN));
+            player.sendMessage(Component.text("Field ready. Visit your shop for White Seeds.", NamedTextColor.GREEN));
         }
     }
 
     private void plantWhiteSeed(Player player, Block farmland, ItemStack held) {
         if (farmland.getType() != Material.FARMLAND) {
-            player.sendMessage(Component.text("White Seeds can only be planted on Farmland.", NamedTextColor.YELLOW));
+            player.sendMessage(Component.text("Plant on prepared Farmland.", NamedTextColor.YELLOW));
             return;
         }
         Block cropBlock = farmland.getRelative(0, 1, 0);
         if (!cropBlock.getType().isAir()) {
-            player.sendMessage(Component.text("There is already something above this Farmland.", NamedTextColor.RED));
+            player.sendMessage(Component.text("This spot is occupied.", NamedTextColor.RED));
             return;
         }
 
@@ -156,37 +153,41 @@ public final class FarmListener implements Listener {
             cropBlock.setBlockData(crop, false);
         }
 
-        if (player.getGameMode() != org.bukkit.GameMode.CREATIVE) {
+        if (player.getGameMode() != GameMode.CREATIVE) {
             if (held.getAmount() <= 1) player.getInventory().setItemInMainHand(null);
             else held.setAmount(held.getAmount() - 1);
         }
-        player.sendMessage(Component.text("White Seed planted! Let your Wheat grow.", NamedTextColor.GREEN));
+        player.sendActionBar(Component.text("Planted.", NamedTextColor.GREEN));
     }
 
     @EventHandler
     public void onCropBreak(BlockBreakEvent event) {
         Player player = event.getPlayer();
         Block block = event.getBlock();
-        if (!block.getWorld().equals(plugin.farmWorld())) return;
+        if (!plugin.farmWorlds().isFarmWorld(block.getWorld())) return;
+
+        FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
+        if (!plugin.farmWorlds().isPlayersWorld(profile, block.getWorld())) {
+            event.setCancelled(true);
+            player.sendMessage(Component.text("This is not your farm.", NamedTextColor.RED));
+            return;
+        }
 
         if (block.getType() != Material.WHEAT) {
             event.setCancelled(true);
             return;
         }
 
-        FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
-        // Wheat occupies the block above its Farmland. Check the soil position
-        // so the crop belongs to the same 5x5 plot column.
-        if (!plugin.plots().isInsidePlot(profile, block.getLocation().subtract(0, 1, 0))) {
+        if (!plugin.plots().isInsidePlot(profile, block.getLocation().subtract(0, 1, 0), block.getWorld())) {
             event.setCancelled(true);
-            player.sendMessage(Component.text("You can only harvest crops on your own farm plot.", NamedTextColor.RED));
+            player.sendMessage(Component.text("Harvest crops on your own field.", NamedTextColor.RED));
             return;
         }
 
         BlockData data = block.getBlockData();
         if (!(data instanceof Ageable crop) || crop.getAge() < crop.getMaximumAge()) {
             event.setCancelled(true);
-            player.sendMessage(Component.text("This Wheat is not ready to harvest yet.", NamedTextColor.YELLOW));
+            player.sendMessage(Component.text("Not ready yet.", NamedTextColor.YELLOW));
             return;
         }
 
@@ -196,28 +197,23 @@ public final class FarmListener implements Listener {
         int seedAmount = ThreadLocalRandom.current().nextInt(1, 3);
         giveOrDrop(player, new ItemStack(Material.WHEAT, wheatAmount));
         giveOrDrop(player, plugin.items().createWhiteSeeds(seedAmount));
-        player.sendMessage(Component.text(
-                "Harvested " + wheatAmount + " Wheat and " + seedAmount + " White Seeds!",
-                NamedTextColor.GREEN));
+        player.sendActionBar(Component.text("+" + wheatAmount + " Wheat  +" + seedAmount + " Seeds", NamedTextColor.GREEN));
     }
 
     @EventHandler
     public void onBlockPlace(BlockPlaceEvent event) {
-        if (event.getBlockPlaced().getWorld().equals(plugin.farmWorld())) {
+        if (plugin.farmWorlds().isFarmWorld(event.getBlockPlaced().getWorld())) {
             event.setCancelled(true);
-            event.getPlayer().sendMessage(Component.text(
-                    "Building on the farming plots is not enabled yet.", NamedTextColor.RED));
         }
     }
 
     @EventHandler
     public void onNpcInteract(PlayerInteractEntityEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) return;
-        if (!event.getRightClicked().getWorld().equals(plugin.farmWorld())) return;
+        if (!plugin.farmWorlds().isFarmWorld(event.getRightClicked().getWorld())) return;
+        if (!event.getRightClicked().getPersistentDataContainer().has(plugin.npcRoleKey())) return;
+        event.setCancelled(true);
         plugin.stalls().openInteraction(event.getRightClicked(), event.getPlayer());
-        if (event.getRightClicked().getPersistentDataContainer().has(plugin.npcRoleKey())) {
-            event.setCancelled(true);
-        }
     }
 
     @EventHandler
@@ -230,6 +226,7 @@ public final class FarmListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         plugin.farmers().save();
+        plugin.farmWorlds().unloadWhenEmpty(plugin.farmWorlds().getLoaded(event.getPlayer().getUniqueId()));
     }
 
     private void giveOrDrop(Player player, ItemStack stack) {
