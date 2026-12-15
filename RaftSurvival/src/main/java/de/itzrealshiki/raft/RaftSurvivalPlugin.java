@@ -8,6 +8,7 @@ import de.itzrealshiki.raft.game.CraftingManager;
 import de.itzrealshiki.raft.game.DriftNetManager;
 import de.itzrealshiki.raft.game.GrillManager;
 import de.itzrealshiki.raft.game.OceanWorldGenerator;
+import de.itzrealshiki.raft.game.OneTimeWorldReset;
 import de.itzrealshiki.raft.game.RaftManager;
 import de.itzrealshiki.raft.game.RaftTeamManager;
 import de.itzrealshiki.raft.game.WaterPurifierManager;
@@ -38,6 +39,15 @@ public final class RaftSurvivalPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+
+        int seaLevel = getConfig().getInt("world.sea-level", 62);
+        String worldName = getConfig().getString("world.name", "raft-ocean");
+        if (!new OneTimeWorldReset(this).run(worldName)) {
+            getLogger().severe("RaftSurvival could not safely complete its one-time world reset. Disabling the plugin.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
         profileStore = new ProfileStore(this);
         profileStore.load();
         teamManager = new RaftTeamManager(this);
@@ -50,8 +60,6 @@ public final class RaftSurvivalPlugin extends JavaPlugin {
         waterPurifierManager = new WaterPurifierManager(this);
         grillManager = new GrillManager(this);
 
-        int seaLevel = getConfig().getInt("world.sea-level", 62);
-        String worldName = getConfig().getString("world.name", "raft-ocean");
         WorldCreator creator = new WorldCreator(worldName);
         creator.environment(World.Environment.NORMAL);
         creator.generator(new OceanWorldGenerator(seaLevel));
