@@ -10,7 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.FileInputStream;
 import java.util.Properties;
-import java.util.Set;
+import java.util.List;
 import java.util.Comparator;
 import java.util.stream.Stream;
 
@@ -83,7 +83,7 @@ public final class OneTimeWorldReset {
             }
         }
         String levelName = properties.getProperty("level-name", "world").trim();
-        Set<String> protectedNames = Set.of(levelName, levelName + "_nether", levelName + "_the_end");
+        List<String> protectedNames = List.of(levelName, levelName + "_nether", levelName + "_the_end");
         for (String protectedName : protectedNames) {
             if (new File(container, protectedName).getCanonicalFile().equals(target)) return true;
         }
