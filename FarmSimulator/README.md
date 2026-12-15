@@ -1,8 +1,17 @@
-# FarmSimulator 0.1.0
+# FarmSimulator 0.1.1
 
 A fresh Paper 26.2 farming-simulator plugin. This project replaces the previous RaftSurvival gameplay direction on the dedicated feature branch; it does not delete or overwrite existing server worlds.
 
 ## First playable stage
+
+### No crafting by design
+- Crafting is not part of this simulator stage.
+- The personal 2x2 crafting grid cannot accept ingredients or produce an output.
+- Crafting tables and 3x3 workbench menus are disabled.
+- Anvils, smithing tables, cartography tables, stonecutters, looms, grindstones, furnaces, blast furnaces, smokers and crafters are blocked as well.
+- The normal player inventory remains usable. The restrictions apply to crafting slots and manufacturing stations, not to ordinary inventory storage.
+
+
 
 ### First join
 - Creates a persistent farmer profile and allocates a personal farm.
