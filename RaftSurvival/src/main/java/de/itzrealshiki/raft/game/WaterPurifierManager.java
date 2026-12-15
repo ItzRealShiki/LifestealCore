@@ -27,7 +27,7 @@ public final class WaterPurifierManager {
     public void markStation(Block block) {
         if (!(block.getState() instanceof TileState tile)) return;
         tile.getPersistentDataContainer().set(stationKey, PersistentDataType.STRING, "water_purifier");
-        tile.getPersistentDataContainer().set(processingKey, PersistentDataType.BYTE, (byte) 0);
+        tile.getPersistentDataContainer().set(processingKey, PersistentDataType.LONG, 0L);
         tile.update(true, false);
     }
 
@@ -48,14 +48,14 @@ public final class WaterPurifierManager {
         }
 
         TileState tile = (TileState) block.getState();
-        if (tile.getPersistentDataContainer().getOrDefault(processingKey, PersistentDataType.BYTE, (byte) 0) == 1) {
+        if (tile.getPersistentDataContainer().getOrDefault(processingKey, PersistentDataType.LONG, 0L) > System.currentTimeMillis()) {
             player.sendMessage(Component.text("Der Wasserfilter arbeitet bereits.", NamedTextColor.GRAY));
             return;
         }
 
         takeMainHand(player);
         removeResource(player, "driftwood");
-        tile.getPersistentDataContainer().set(processingKey, PersistentDataType.BYTE, (byte) 1);
+        tile.getPersistentDataContainer().set(processingKey, PersistentDataType.LONG, System.currentTimeMillis() + 5000L);
         tile.update(true, false);
 
         Location stationLocation = block.getLocation();
@@ -64,7 +64,7 @@ public final class WaterPurifierManager {
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             Block current = stationLocation.getBlock();
             if (current.getType() == Material.BLAST_FURNACE && current.getState() instanceof TileState currentTile) {
-                currentTile.getPersistentDataContainer().set(processingKey, PersistentDataType.BYTE, (byte) 0);
+                currentTile.getPersistentDataContainer().set(processingKey, PersistentDataType.LONG, 0L);
                 currentTile.update(true, false);
             }
             ItemStack freshWater = plugin.items().createFreshWater(1);
