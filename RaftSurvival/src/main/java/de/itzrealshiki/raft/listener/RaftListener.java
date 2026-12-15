@@ -14,6 +14,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
@@ -149,6 +150,11 @@ public final class RaftListener implements Listener {
     @EventHandler
     public void onCraftMenuClick(InventoryClickEvent event) {
         plugin.crafting().handleClick(event);
+    }
+
+    @EventHandler
+    public void onCraftMenuDrag(InventoryDragEvent event) {
+        plugin.crafting().handleDrag(event);
     }
 
     @EventHandler
