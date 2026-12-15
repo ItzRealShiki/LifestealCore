@@ -42,7 +42,7 @@ public final class ProfileStore {
                     data.getInt(path + ".origin-x"),
                     data.getInt(path + ".origin-z"),
                     data.getInt(path + ".thirst", 100),
-                    data.getInt(path + ".raft-blocks", 9),
+                    data.getInt(path + ".raft-blocks", 0),
                     data.getBoolean(path + ".started", false)
             );
         } else {
@@ -52,7 +52,7 @@ public final class ProfileStore {
             int originX = (index % columns) * spacing;
             int originZ = (index / columns) * spacing;
 
-            profile = new PlayerProfile(originX, originZ, 100, 9, false);
+            profile = new PlayerProfile(originX, originZ, 100, 0, false);
             data.set("meta.next-index", index + 1);
         }
 

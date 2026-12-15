@@ -14,6 +14,7 @@ import org.bukkit.potion.PotionType;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 public final class RaftItems {
 
@@ -108,12 +109,17 @@ public final class RaftItems {
             return resource;
         }
         FishCatalog.FishSpecies fish = plugin.fish().find(id);
-        return fish == null ? null : createFish(fish);
+        if (fish == null) {
+            return null;
+        }
+        ItemStack fishStack = createFish(fish);
+        fishStack.setAmount(Math.max(1, Math.min(amount, fishStack.getMaxStackSize())));
+        return fishStack;
     }
 
     public ItemStack randomDebris() {
         String[] ids = {"driftwood", "plastic", "scrap", "seaweed"};
-        String id = ids[plugin.getServer().getRandom().nextInt(ids.length)];
+        String id = ids[ThreadLocalRandom.current().nextInt(ids.length)];
         return createResource(id, 1);
     }
 
