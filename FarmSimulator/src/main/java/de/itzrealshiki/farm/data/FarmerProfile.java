@@ -10,13 +10,14 @@ public final class FarmerProfile {
     private int plotZ;
     private int platformY;
     private boolean plotCreated;
+    private boolean personalWorldInitialized;
     private boolean starterHoeReceived;
     private boolean tutorialSeen;
     private boolean landPrepared;
 
     public FarmerProfile(UUID uuid, int plotId, int coins, int plotX, int plotZ, int platformY,
-                         boolean plotCreated, boolean starterHoeReceived,
-                         boolean tutorialSeen, boolean landPrepared) {
+                         boolean plotCreated, boolean personalWorldInitialized,
+                         boolean starterHoeReceived, boolean tutorialSeen, boolean landPrepared) {
         this.uuid = uuid;
         this.plotId = plotId;
         this.coins = Math.max(0, coins);
@@ -24,6 +25,7 @@ public final class FarmerProfile {
         this.plotZ = plotZ;
         this.platformY = platformY;
         this.plotCreated = plotCreated;
+        this.personalWorldInitialized = personalWorldInitialized;
         this.starterHoeReceived = starterHoeReceived;
         this.tutorialSeen = tutorialSeen;
         this.landPrepared = landPrepared;
@@ -49,6 +51,9 @@ public final class FarmerProfile {
         platformY = y;
         plotCreated = true;
     }
+
+    public boolean isPersonalWorldInitialized() { return personalWorldInitialized; }
+    public void setPersonalWorldInitialized(boolean value) { personalWorldInitialized = value; }
 
     public boolean hasStarterHoeReceived() { return starterHoeReceived; }
     public void setStarterHoeReceived(boolean value) { starterHoeReceived = value; }
