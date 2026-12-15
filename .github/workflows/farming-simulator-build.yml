@@ -44,6 +44,7 @@ jobs:
           jar tf "$PLUGIN_JAR" | grep -q 'plugin.yml'
           unzip -p "$PLUGIN_JAR" plugin.yml | grep -q "^version: '0.1.1'$"
           jar tf "$PLUGIN_JAR" | grep -q 'FarmSimulatorPlugin.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'ProgressionRestrictionListener.class'
           jar tf "$PLUGIN_JAR" | grep -q 'PlotManager.class'
           jar tf "$PLUGIN_JAR" | grep -q 'StallManager.class'
           jar tf "$PLUGIN_JAR" | grep -q 'FarmGuiManager.class'
