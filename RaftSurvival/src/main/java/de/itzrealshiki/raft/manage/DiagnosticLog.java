@@ -1,17 +1,21 @@
 package de.itzrealshiki.raft.manage;
 
 import de.itzrealshiki.raft.RaftSurvivalPlugin;
+import org.bukkit.Bukkit;
 
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.logging.Handler;
+import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.SimpleFormatter;
-import java.util.logging.Level;
 
 public final class DiagnosticLog implements AutoCloseable {
     private final RaftSurvivalPlugin plugin;
@@ -59,16 +63,54 @@ public final class DiagnosticLog implements AutoCloseable {
     }
 
     public synchronized List<String> tail(int maximumLines) {
-        if (!Files.isRegularFile(logFile)) {
-            return List.of("Noch keine Warnungen oder Fehler protokolliert.");
+        int limit = Math.max(1, maximumLines);
+        Deque<String> combined = new ArrayDeque<>();
+
+        if (Files.isRegularFile(logFile)) {
+            try {
+                List<String> ownLines = Files.readAllLines(logFile);
+                int start = Math.max(0, ownLines.size() - limit);
+                for (String line : ownLines.subList(start, ownLines.size())) {
+                    appendBounded(combined, "[RaftSurvival] " + line, limit * 3);
+                }
+            } catch (IOException exception) {
+                appendBounded(combined, "Diagnoseprotokoll konnte nicht gelesen werden: " + exception.getMessage(), limit * 3);
+            }
         }
-        try {
-            List<String> lines = Files.readAllLines(logFile);
-            int start = Math.max(0, lines.size() - Math.max(1, maximumLines));
-            return new ArrayList<>(lines.subList(start, lines.size()));
-        } catch (IOException exception) {
-            return List.of("Diagnoseprotokoll konnte nicht gelesen werden: " + exception.getMessage());
+
+        Path serverLog = Bukkit.getWorldContainer().toPath().resolve("logs").resolve("latest.log");
+        if (Files.isRegularFile(serverLog)) {
+            try (BufferedReader reader = Files.newBufferedReader(serverLog)) {
+                String line;
+                int captureStackLines = 0;
+                while ((line = reader.readLine()) != null) {
+                    boolean errorLine = line.contains("SEVERE") || line.contains("/ERROR")
+                            || line.contains(" ERROR ") || line.contains("Exception")
+                            || line.contains("Could not pass event");
+                    boolean raftLine = line.contains("RaftSurvival");
+                    if (errorLine || raftLine || (captureStackLines > 0 && line.stripLeading().startsWith("at "))) {
+                        appendBounded(combined, "[Server] " + line, limit * 3);
+                        if (errorLine) captureStackLines = 8;
+                        else if (captureStackLines > 0) captureStackLines--;
+                    } else if (captureStackLines > 0 && !line.isBlank()) {
+                        appendBounded(combined, "[Server] " + line, limit * 3);
+                        captureStackLines--;
+                    }
+                }
+            } catch (IOException exception) {
+                appendBounded(combined, "latest.log konnte nicht gelesen werden: " + exception.getMessage(), limit * 3);
+            }
         }
+
+        if (combined.isEmpty()) return List.of("Noch keine Warnungen oder Fehler protokolliert.");
+        List<String> all = new ArrayList<>(combined);
+        int start = Math.max(0, all.size() - limit);
+        return new ArrayList<>(all.subList(start, all.size()));
+    }
+
+    private void appendBounded(Deque<String> lines, String line, int capacity) {
+        lines.addLast(line);
+        while (lines.size() > capacity) lines.removeFirst();
     }
 
     public Path file() {
