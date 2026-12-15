@@ -27,6 +27,15 @@ A fresh Paper 26.2 farming-simulator plugin. This project replaces the previous 
 - Players can sell their Wheat for Coins.
 - The wallet is saved persistently and the seed shop checks the balance before purchases.
 
+### Admin dashboard
+- `/manage` – open the server management GUI (permission `farm.admin`).
+- Inspect loaded worlds, online players and installed plugins.
+- View FarmSimulator diagnostics and relevant Paper `logs/latest.log` entries.
+- Save farmer data and every loaded world; reload only FarmSimulator's config.
+- Text commands: `/manage worlds`, `players`, `plugins`, `logs`, `save`, `reload`, `tp <world>`.
+- Diagnostics are stored in `plugins/FarmSimulator/logs/diagnostics.log`.
+- Management is restricted by `farm.admin`; it does not run arbitrary console commands or manage unrelated plugin configurations.
+
 ### Commands
 - `/farm` – command help.
 - `/farm plot` – teleport to your own field.
