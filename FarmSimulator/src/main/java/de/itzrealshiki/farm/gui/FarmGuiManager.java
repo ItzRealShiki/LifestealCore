@@ -24,6 +24,9 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 public final class FarmGuiManager implements Listener {
+    private static final int[] CATEGORY_SLOTS = {1, 4, 7};
+    private static final int[] SELL_SLOTS = {20, 22, 24, 30};
+
     private final FarmSimulatorPlugin plugin;
 
     public FarmGuiManager(FarmSimulatorPlugin plugin) {
@@ -32,159 +35,159 @@ public final class FarmGuiManager implements Listener {
 
     public void openTutorial(Player player) {
         MenuHolder holder = new MenuHolder("tutorial");
-        Inventory inventory = create(holder, 27, "Your First Farm");
+        Inventory inventory = create(holder, 27, "Your Farm");
 
-        button(holder, 10, Material.DIRT, "1. Your 5x5 field", List.of(
-                "You received a personal 5x5 Dirt plot.",
-                "There are 25 blocks to prepare."
-        ), playerIn -> playerIn.sendMessage(Component.text(
-                "Your plot is 5x5 blocks. Use your Wooden Hoe on every Dirt block.",
-                NamedTextColor.YELLOW)));
-
-        button(holder, 12, plugin.items().createStarterHoe(), "2. Prepare the soil", List.of(
-                "Your Wooden Hoe never breaks.",
-                "Right-click Dirt to till exactly one block.",
-                "No area mining or automatic 3x3 tilling."
-        ), playerIn -> playerIn.sendMessage(Component.text(
-                "Use the Wooden Hoe on each Dirt block. One click changes one block into Farmland.",
-                NamedTextColor.GREEN)));
-
-        button(holder, 14, plugin.items().createWhiteSeeds(5), "3. Buy White Seeds", List.of(
-                "Visit the Farmer's Shop NPC.",
-                "One purchase gives 5 White Seeds.",
-                "A pack costs " + plugin.seedPackPrice() + " Coins."
-        ), this::openShop);
-
-        button(holder, 16, Material.WHEAT, "4. Harvest and sell", List.of(
-                "Plant White Seeds on Farmland.",
-                "Wait until the wheat is fully grown.",
-                "Sell harvested Wheat to the Crop Buyer NPC."
-        ), playerIn -> playerIn.sendMessage(Component.text(
-                "When wheat is fully grown, break it on your plot and sell it at the Crop Buyer.",
-                NamedTextColor.GOLD)));
-
-        button(holder, 22, Material.EMERALD, "Let's get farming!", List.of(
-                "Your current balance: " + plugin.farmers().getOrCreate(player.getUniqueId()).getCoins() + " Coins",
-                "Visit the Shop or start preparing your field."
-        ), Player::closeInventory);
+        button(holder, 10, Material.DIRT, "Prepare your field", List.of(),
+                p -> p.sendActionBar(Component.text("Use your Wooden Hoe on the 25 Dirt blocks.", NamedTextColor.YELLOW)));
+        button(holder, 13, plugin.items().createWhiteSeeds(1), "Plant White Seeds", List.of(),
+                this::openShop);
+        button(holder, 16, Material.WHEAT, "Harvest and sell", List.of(),
+                this::openSell);
+        button(holder, 22, Material.EMERALD, "Start farming", List.of(), Player::closeInventory);
 
         player.openInventory(inventory);
     }
 
     public void openShop(Player player) {
-        MenuHolder holder = new MenuHolder("shop");
-        Inventory inventory = create(holder, 27, "Farmer's Shop");
-        FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
-
-        button(holder, 10, Material.WOODEN_HOE, "Hoes", List.of(
-                "Tools for preparing your field.",
-                "Your starter Wooden Hoe is already unlocked."
-        ), this::openHoes);
-
-        button(holder, 13, Material.WHEAT_SEEDS, "Crops & Seeds", List.of(
-                "Browse seeds for your farm.",
-                "Current balance: " + profile.getCoins() + " Coins"
-        ), this::openCrops);
-
-        button(holder, 16, Material.WOLF_SPAWN_EGG, "Pets", List.of(
-                "Animal companions and helpers.",
-                "More content is coming soon."
-        ), this::openPets);
-
-        button(holder, 22, Material.BARRIER, "Close", List.of("Close the shop"), Player::closeInventory);
-        player.openInventory(inventory);
+        openShopCategory(player, "crops");
     }
 
-    private void openHoes(Player player) {
-        MenuHolder holder = new MenuHolder("hoes");
-        Inventory inventory = create(holder, 27, "Shop - Hoes");
-        button(holder, 13, plugin.items().createStarterHoe(), "Wooden Hoe", List.of(
-                "UNBREAKABLE",
-                "Starter tool",
-                "You already own this hoe.",
-                "Future hoe upgrades will be added here."
-        ), playerIn -> playerIn.sendMessage(Component.text(
-                "The Wooden Hoe is already in your starter kit and never loses durability.",
-                NamedTextColor.GREEN)));
-        backButton(holder, 22, this::openShop);
-        player.openInventory(inventory);
-    }
+    private void openShopCategory(Player player, String category) {
+        MenuHolder holder = new MenuHolder("shop_" + category);
+        Inventory inventory = create(holder, 54, "Farmer's Shop");
+        drawCategoryBar(holder, category);
 
-    private void openCrops(Player player) {
-        MenuHolder holder = new MenuHolder("crops");
-        Inventory inventory = create(holder, 27, "Shop - Crops & Seeds");
-        int packSize = plugin.seedPackSize();
-        int price = plugin.seedPackPrice();
-        button(holder, 13, plugin.items().createWhiteSeeds(packSize), "White Seeds x" + packSize, List.of(
-                "Basic crop seed",
-                "Pack size: " + packSize,
-                "Price: " + price + " Coins",
-                "Click to purchase."
-        ), playerIn -> {
-            FarmerProfile profile = plugin.farmers().getOrCreate(playerIn.getUniqueId());
-            if (!profile.withdrawCoins(price)) {
-                playerIn.sendMessage(Component.text(
-                        "You need " + price + " Coins. Your balance is " + profile.getCoins() + ".",
-                        NamedTextColor.RED));
-                return;
+        switch (category) {
+            case "hoes" -> button(holder, 22, plugin.items().createStarterHoe(), "Wooden Hoe", List.of(),
+                    p -> p.sendActionBar(Component.text("Already unlocked.", NamedTextColor.GREEN)));
+            case "crops" -> {
+                int packSize = plugin.seedPackSize();
+                int price = plugin.seedPackPrice();
+                button(holder, 22, plugin.items().createWhiteSeeds(packSize), "White Seeds x" + packSize,
+                        List.of(price + " " + plugin.currencyName()), p -> purchaseWhiteSeeds(p, packSize, price));
             }
+            case "pets" -> button(holder, 22, Material.BARRIER, "Coming Soon", List.of(), p -> { });
+            default -> { }
+        }
 
-            giveOrDrop(playerIn, plugin.items().createWhiteSeeds(packSize));
-            plugin.farmers().save();
-            playerIn.sendMessage(Component.text(
-                    "Purchased " + packSize + " White Seeds for " + price + " Coins. Balance: "
-                            + profile.getCoins() + " Coins.",
-                    NamedTextColor.GREEN));
-            openCrops(playerIn);
-        });
-        backButton(holder, 22, this::openShop);
+        FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
+        button(holder, 49, Material.SUNFLOWER, profile.getCoins() + " " + plugin.currencyName(),
+                List.of(), p -> openShopCategory(p, category));
+        button(holder, 53, Material.BARRIER, "Close", List.of(), Player::closeInventory);
         player.openInventory(inventory);
     }
 
-    private void openPets(Player player) {
-        MenuHolder holder = new MenuHolder("pets");
-        Inventory inventory = create(holder, 27, "Shop - Pets");
-        button(holder, 13, Material.BARRIER, "Coming Soon", List.of(
-                "Pets are not part of the first farming stage.",
-                "They will be added in a later update."
-        ), playerIn -> playerIn.sendMessage(Component.text(
-                "Pets are planned for a future update.",
-                NamedTextColor.YELLOW)));
-        backButton(holder, 22, this::openShop);
-        player.openInventory(inventory);
+    private void drawCategoryBar(MenuHolder holder, String active) {
+        for (int slot = 0; slot < 9; slot++) {
+            ItemStack pane = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
+            ItemMeta paneMeta = pane.getItemMeta();
+            paneMeta.displayName(Component.text(" ").decoration(TextDecoration.ITALIC, false));
+            pane.setItemMeta(paneMeta);
+            holder.inventory.setItem(slot, pane);
+        }
+
+        categoryButton(holder, CATEGORY_SLOTS[0], Material.WOODEN_HOE, "Hoes", active.equals("hoes"),
+                p -> openShopCategory(p, "hoes"));
+        categoryButton(holder, CATEGORY_SLOTS[1], Material.WHEAT_SEEDS, "Crops & Seeds", active.equals("crops"),
+                p -> openShopCategory(p, "crops"));
+        categoryButton(holder, CATEGORY_SLOTS[2], Material.WOLF_SPAWN_EGG, "Pets", active.equals("pets"),
+                p -> openShopCategory(p, "pets"));
+    }
+
+    private void categoryButton(MenuHolder holder, int slot, Material material, String name,
+                                boolean selected, Consumer<Player> action) {
+        ItemStack stack = new ItemStack(material);
+        ItemMeta meta = stack.getItemMeta();
+        meta.displayName(Component.text(name, selected ? NamedTextColor.GREEN : NamedTextColor.WHITE)
+                .decoration(TextDecoration.ITALIC, false));
+        stack.setItemMeta(meta);
+        holder.inventory.setItem(slot, stack);
+        holder.actions.put(slot, action);
+    }
+
+    private void purchaseWhiteSeeds(Player player, int packSize, int price) {
+        FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
+        if (!profile.withdrawCoins(price)) {
+            player.sendActionBar(Component.text("Not enough Coins.", NamedTextColor.RED));
+            return;
+        }
+
+        giveOrDrop(player, plugin.items().createWhiteSeeds(packSize));
+        plugin.farmers().save();
+        player.sendActionBar(Component.text("-" + price + " Coins", NamedTextColor.GREEN));
+        openShopCategory(player, "crops");
     }
 
     public void openSell(Player player) {
         MenuHolder holder = new MenuHolder("sell");
-        Inventory inventory = create(holder, 27, "Crop Buyer");
-        int wheatCount = countItems(player, Material.WHEAT);
-        int price = plugin.wheatSellPrice();
-        button(holder, 13, Material.WHEAT, "Sell Wheat", List.of(
-                "In your inventory: " + wheatCount,
-                "Price per Wheat: " + price + " Coins",
-                "Click to sell all Wheat."
-        ), this::sellWheat);
-        button(holder, 22, Material.BARRIER, "Close", List.of("Close the selling menu"), Player::closeInventory);
+        Inventory inventory = create(holder, 54, "Sell Crops");
+
+        List<SellableCrop> available = new ArrayList<>();
+        int totalItems = 0;
+        int totalValue = 0;
+        for (SellableCrop crop : sellableCrops()) {
+            int amount = countItems(player, crop.material());
+            if (amount <= 0) continue;
+            available.add(crop);
+            totalItems += amount;
+            totalValue += amount * crop.price();
+        }
+
+        for (int i = 0; i < Math.min(available.size(), SELL_SLOTS.length); i++) {
+            SellableCrop crop = available.get(i);
+            int amount = countItems(player, crop.material());
+            ItemStack display = new ItemStack(crop.material(), Math.min(64, amount));
+            button(holder, SELL_SLOTS[i], display,
+                    crop.displayName() + " x" + amount,
+                    List.of(crop.price() + " Coins each", (amount * crop.price()) + " Coins"),
+                    p -> { });
+        }
+
+        if (totalItems > 0) {
+            button(holder, 49, Material.HOPPER, "Sell All",
+                    List.of(totalItems + " crops  •  " + totalValue + " Coins"),
+                    this::sellAll);
+        } else {
+            button(holder, 49, Material.GRAY_DYE, "No crops", List.of(),
+                    p -> p.sendActionBar(Component.text("No crops to sell.", NamedTextColor.YELLOW)));
+        }
+        button(holder, 53, Material.BARRIER, "Close", List.of(), Player::closeInventory);
         player.openInventory(inventory);
     }
 
-    private void sellWheat(Player player) {
-        int amount = removeItems(player, Material.WHEAT);
-        if (amount <= 0) {
-            player.sendMessage(Component.text("You do not have any Wheat to sell.", NamedTextColor.RED));
+    private void sellAll(Player player) {
+        int totalItems = 0;
+        int totalValue = 0;
+        for (SellableCrop crop : sellableCrops()) {
+            int amount = removeItems(player, crop.material());
+            totalItems += amount;
+            totalValue += amount * crop.price();
+        }
+
+        if (totalItems == 0) {
+            player.sendActionBar(Component.text("No crops to sell.", NamedTextColor.YELLOW));
             openSell(player);
             return;
         }
 
-        int earned = amount * plugin.wheatSellPrice();
         FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
-        profile.addCoins(earned);
+        profile.addCoins(totalValue);
         plugin.farmers().save();
-        player.sendMessage(Component.text(
-                "Sold " + amount + " Wheat for " + earned + " Coins. Balance: "
-                        + profile.getCoins() + " Coins.",
-                NamedTextColor.GREEN));
+        player.sendActionBar(Component.text("+" + totalValue + " " + plugin.currencyName(), NamedTextColor.GREEN));
         openSell(player);
+    }
+
+    private List<SellableCrop> sellableCrops() {
+        return List.of(
+                new SellableCrop(Material.WHEAT, "Wheat", cropPrice("WHEAT", 5)),
+                new SellableCrop(Material.CARROT, "Carrot", cropPrice("CARROT", 4)),
+                new SellableCrop(Material.POTATO, "Potato", cropPrice("POTATO", 4)),
+                new SellableCrop(Material.BEETROOT, "Beetroot", cropPrice("BEETROOT", 6))
+        );
+    }
+
+    private int cropPrice(String key, int fallback) {
+        return Math.max(1, plugin.getConfig().getInt("sell.crops." + key, fallback));
     }
 
     private int countItems(Player player, Material material) {
@@ -219,10 +222,6 @@ public final class FarmGuiManager implements Listener {
         return inventory;
     }
 
-    private void backButton(MenuHolder holder, int slot, Consumer<Player> action) {
-        button(holder, slot, Material.ARROW, "Back", List.of("Return to the shop categories"), action);
-    }
-
     private void button(MenuHolder holder, int slot, Material material, String name,
                         List<String> loreText, Consumer<Player> action) {
         button(holder, slot, new ItemStack(material), name, loreText, action);
@@ -238,7 +237,8 @@ public final class FarmGuiManager implements Listener {
             lore.add(Component.text(line, NamedTextColor.GRAY)
                     .decoration(TextDecoration.ITALIC, false));
         }
-        meta.lore(lore);
+        if (lore.isEmpty()) meta.lore(null);
+        else meta.lore(lore);
         stack.setItemMeta(meta);
         holder.inventory.setItem(slot, stack);
         holder.actions.put(slot, action);
@@ -256,9 +256,8 @@ public final class FarmGuiManager implements Listener {
         try {
             action.accept(player);
         } catch (RuntimeException exception) {
-            plugin.getLogger().log(java.util.logging.Level.SEVERE,
-                    "Farm GUI action failed on page " + holder.page + ".", exception);
-            player.sendMessage(Component.text("That action failed. Please tell an administrator.", NamedTextColor.RED));
+            plugin.diagnostics().error("Farm GUI action failed on page " + holder.page + ".", exception);
+            player.sendActionBar(Component.text("Action failed.", NamedTextColor.RED));
         }
     }
 
@@ -268,6 +267,8 @@ public final class FarmGuiManager implements Listener {
             event.setCancelled(true);
         }
     }
+
+    private record SellableCrop(Material material, String displayName, int price) { }
 
     private static final class MenuHolder implements InventoryHolder {
         private final String page;
