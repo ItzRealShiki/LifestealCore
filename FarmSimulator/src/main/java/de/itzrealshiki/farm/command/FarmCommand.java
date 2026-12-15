@@ -2,9 +2,9 @@ package de.itzrealshiki.farm.command;
 
 import de.itzrealshiki.farm.FarmSimulatorPlugin;
 import de.itzrealshiki.farm.data.FarmerProfile;
+import org.bukkit.World;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -32,15 +32,20 @@ public final class FarmCommand implements CommandExecutor, TabCompleter {
             case "plot" -> {
                 if (!(sender instanceof Player player)) return playerOnly(sender);
                 FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
-                plugin.plots().ensurePlot(profile);
-                player.teleport(plugin.plots().getPlotSpawn(profile));
-                player.sendMessage(Component.text("Teleported to your personal 5x5 farm plot.", NamedTextColor.GREEN));
+                World world = plugin.farmWorlds().getOrCreate(profile);
+                plugin.plots().ensurePlot(profile, world);
+                plugin.stalls().setup(world, player.getUniqueId());
+                player.teleport(plugin.plots().getPlotSpawn(profile, world));
+                player.sendMessage(Component.text("Your farm.", NamedTextColor.GREEN));
                 return true;
             }
             case "hub", "shop" -> {
                 if (!(sender instanceof Player player)) return playerOnly(sender);
-                player.teleport(plugin.farmWorld().getSpawnLocation());
-                player.sendMessage(Component.text("Welcome to the Farm Hub. Visit the Farmer's Shop or Crop Buyer.", NamedTextColor.GREEN));
+                FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
+                World world = plugin.farmWorlds().getOrCreate(profile);
+                plugin.plots().ensurePlot(profile, world);
+                plugin.stalls().setup(world, player.getUniqueId());
+                player.teleport(world.getSpawnLocation());
                 return true;
             }
             case "tutorial", "guide" -> {
@@ -52,7 +57,7 @@ public final class FarmCommand implements CommandExecutor, TabCompleter {
                 if (!(sender instanceof Player player)) return playerOnly(sender);
                 FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
                 player.sendMessage(Component.text(
-                        "Balance: " + profile.getCoins() + " " + plugin.currencyName(),
+                        profile.getCoins() + " " + plugin.currencyName(),
                         NamedTextColor.GOLD));
                 return true;
             }
@@ -62,7 +67,7 @@ public final class FarmCommand implements CommandExecutor, TabCompleter {
                     return true;
                 }
                 plugin.reloadConfig();
-                sender.sendMessage(Component.text("FarmSimulator configuration reloaded.", NamedTextColor.GREEN));
+                sender.sendMessage(Component.text("FarmSimulator config reloaded.", NamedTextColor.GREEN));
                 return true;
             }
             default -> {
@@ -79,12 +84,12 @@ public final class FarmCommand implements CommandExecutor, TabCompleter {
 
     private void sendHelp(CommandSender sender) {
         sender.sendMessage(Component.text("FarmSimulator", NamedTextColor.GOLD));
-        sender.sendMessage(Component.text("/farm plot - Teleport to your personal farm.", NamedTextColor.GREEN));
-        sender.sendMessage(Component.text("/farm hub - Visit the Shop and Sell stalls.", NamedTextColor.GREEN));
-        sender.sendMessage(Component.text("/farm tutorial - Open the starter guide.", NamedTextColor.GREEN));
+        sender.sendMessage(Component.text("/farm plot - Your farm.", NamedTextColor.GREEN));
+        sender.sendMessage(Component.text("/farm hub - Your shop and sell stalls.", NamedTextColor.GREEN));
+        sender.sendMessage(Component.text("/farm tutorial - Open the farm guide.", NamedTextColor.GREEN));
         sender.sendMessage(Component.text("/farm balance - Check your Coins.", NamedTextColor.GREEN));
         if (sender.hasPermission("farm.admin")) {
-            sender.sendMessage(Component.text("/farm reload - Reload FarmSimulator settings.", NamedTextColor.YELLOW));
+            sender.sendMessage(Component.text("/farm reload - Reload settings.", NamedTextColor.YELLOW));
         }
     }
 
