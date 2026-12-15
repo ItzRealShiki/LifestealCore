@@ -7,8 +7,9 @@
 - [x] Custom raft planks and first custom fishing table
 - [x] Ten original fish species and debris resources
 
-## 0.2.x – Gathering and crafting
-- [ ] Floating salvage and drift-net collection
+## 0.2.x – Gathering and first tools
+- [x] Floating salvage packages around each active raft
+- [x] Reusable drift-net tool with owner checks and cooldown
 - [ ] Resource processing and a custom crafting interface
 - [ ] Water collection and purification stations
 - [ ] Food preparation and hunger support

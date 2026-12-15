@@ -2,17 +2,20 @@
 
 RaftSurvival is a standalone Paper plugin that adds an original ocean-survival and raft-building game mode to the server.
 
-It is designed as a separate plugin project inside this repository. It does not modify or replace the existing LifestealCore plugin.
+It is maintained as a separate plugin project inside this repository. It does not modify or replace the existing LifestealCore plugin.
 
-## First playable foundation (0.1.0)
+## Current release: 0.2.0
 
-- A dedicated generated ocean world with a stable water surface and no vanilla land, structures, or natural mob spawning.
+- Dedicated generated ocean world with a stable water surface and no vanilla land, structures, or natural mob spawning.
 - A separate starting raft location for every player.
-- A starter raft with a supply barrel, raft-plank items, a fishing rod, and fresh water.
+- Starter raft with a supply barrel, raft planks, fishing rod, drift-net tool, and fresh water.
 - Persistent player profiles for raft coordinates, raft block count, and thirst.
-- A thirst loop with configurable drain rate, warnings, and dehydration damage.
+- Configurable thirst drain, warnings, and dehydration damage.
 - Custom raft-plank placement restricted to each player's building radius.
 - Fishing loot with ten original custom fish species and ocean debris resources.
+- Floating salvage packages spawn around a player's raft over time.
+- Right-click with the custom drift net to collect nearby salvage packages.
+- Per-player salvage ownership, spawn limits, and net cooldown.
 - Admin test command for spawning resources and fish.
 
 ## Requirements
@@ -32,10 +35,10 @@ mvn -B -f RaftSurvival/pom.xml clean package
 The output is:
 
 ```
-RaftSurvival/target/RaftSurvival-0.1.0.jar
+RaftSurvival/target/RaftSurvival-0.2.0.jar
 ```
 
-Install that JAR in the server's `plugins/` directory and start the server. Use `/raft start` to enter the ocean survival world.
+Install the JAR in the server's `plugins/` directory and start the server. Use `/raft start` to enter the ocean survival world.
 
 ## Player commands
 
@@ -43,11 +46,11 @@ Install that JAR in the server's `plugins/` directory and start the server. Use 
 - `/raft info` – view your thirst and raft progress.
 - `/raft help` – command help.
 
-Admins with `raft.admin` can use `/raft give <player> <item-id> [amount]` to test resources and fish.
+Admins with `raft.admin` can use `/raft give <player> <item-id> [amount]` to test resources and fish. The `drift_net` item can also be granted this way.
 
 ## Configuration
 
-The generated `plugins/RaftSurvival/config.yml` controls the ocean world name, sea level, raft spacing, build radius, starting supplies, thirst timing, and fishing debris chance.
+The generated `plugins/RaftSurvival/config.yml` controls the ocean world name, sea level, raft spacing, build radius, starting supplies, thirst timing, fishing debris chance, floating-salvage spawn interval, per-player limit, and collection radius/cooldown.
 
 ## Design note
 

@@ -4,6 +4,7 @@ import de.itzrealshiki.raft.command.RaftCommand;
 import de.itzrealshiki.raft.data.PlayerProfile;
 import de.itzrealshiki.raft.data.ProfileStore;
 import de.itzrealshiki.raft.fishing.FishCatalog;
+import de.itzrealshiki.raft.game.DriftNetManager;
 import de.itzrealshiki.raft.game.OceanWorldGenerator;
 import de.itzrealshiki.raft.game.RaftManager;
 import de.itzrealshiki.raft.items.RaftItems;
@@ -23,6 +24,7 @@ public final class RaftSurvivalPlugin extends JavaPlugin {
     private RaftItems items;
     private FishCatalog fishCatalog;
     private RaftManager raftManager;
+    private DriftNetManager driftNetManager;
     private World oceanWorld;
     private long elapsedSeconds;
 
@@ -35,6 +37,7 @@ public final class RaftSurvivalPlugin extends JavaPlugin {
         this.items = new RaftItems(this);
         this.fishCatalog = new FishCatalog(this);
         this.raftManager = new RaftManager(this);
+        this.driftNetManager = new DriftNetManager(this);
 
         int seaLevel = getConfig().getInt("world.sea-level", 62);
         String worldName = getConfig().getString("world.name", "raft-ocean");
@@ -63,7 +66,7 @@ public final class RaftSurvivalPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new RaftListener(this), this);
         Bukkit.getScheduler().runTaskTimer(this, this::tickSurvival, 20L, 20L);
 
-        getLogger().info("RaftSurvival 0.1.0 enabled. Ocean world: " + worldName);
+        getLogger().info("RaftSurvival " + getDescription().getVersion() + " enabled. Ocean world: " + worldName);
     }
 
     @Override
@@ -75,6 +78,7 @@ public final class RaftSurvivalPlugin extends JavaPlugin {
 
     private void tickSurvival() {
         elapsedSeconds++;
+        driftNetManager.tick(elapsedSeconds);
 
         boolean thirstEnabled = getConfig().getBoolean("survival.thirst-enabled", true);
         int drainSeconds = Math.max(1, getConfig().getInt("survival.thirst-drain-seconds", 90));
@@ -122,6 +126,10 @@ public final class RaftSurvivalPlugin extends JavaPlugin {
 
     public RaftManager rafts() {
         return raftManager;
+    }
+
+    public DriftNetManager driftNets() {
+        return driftNetManager;
     }
 
     public World oceanWorld() {

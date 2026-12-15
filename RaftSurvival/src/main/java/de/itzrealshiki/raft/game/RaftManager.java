@@ -7,7 +7,6 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Barrel;
 import org.bukkit.block.Block;
-import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
@@ -46,6 +45,7 @@ public final class RaftManager {
             inventory.addItem(
                     plugin.items().createResource("raft_plank", plugin.getConfig().getInt("raft.starter-planks", 20)),
                     new ItemStack(Material.FISHING_ROD),
+                    plugin.items().createResource("drift_net", 1),
                     plugin.items().createFreshWater(plugin.getConfig().getInt("raft.starter-water", 3))
             );
             barrel.update(true, false);

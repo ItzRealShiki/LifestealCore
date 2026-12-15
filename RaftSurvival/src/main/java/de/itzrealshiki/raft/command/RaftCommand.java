@@ -41,7 +41,7 @@ public final class RaftCommand implements CommandExecutor, TabCompleter {
                 PlayerProfile profile = plugin.profiles().getOrCreate(player.getUniqueId());
                 plugin.rafts().createStarterRaft(profile);
                 player.teleport(plugin.rafts().spawnLocation(profile));
-                player.sendMessage(Component.text("Willkommen auf deinem Floß! Nutze deine Angel und erweitere die Plattform.", NamedTextColor.AQUA));
+                player.sendMessage(Component.text("Willkommen auf deinem Floß! Nutze deine Angel und das Treibgut-Netz, um Ressourcen zu sammeln.", NamedTextColor.AQUA));
                 return true;
             }
             case "info" -> {
@@ -55,6 +55,7 @@ public final class RaftCommand implements CommandExecutor, TabCompleter {
                 player.sendMessage(Component.text("Durst: " + profile.getThirst() + "%", NamedTextColor.AQUA));
                 player.sendMessage(Component.text("Floß-Bausteine: " + profile.getRaftBlocks(), NamedTextColor.GRAY));
                 player.sendMessage(Component.text("Fischarten im Grundspiel: " + plugin.fish().all().size(), NamedTextColor.GRAY));
+                player.sendMessage(Component.text("Treibgut-Netz: " + (plugin.getConfig().getBoolean("salvage.enabled", true) ? "aktiv" : "deaktiviert"), NamedTextColor.GRAY));
                 return true;
             }
             case "give" -> {
@@ -108,7 +109,10 @@ public final class RaftCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Component.text("/raft help – Zeigt diese Hilfe.", NamedTextColor.AQUA));
         if (sender.hasPermission("raft.admin")) {
             sender.sendMessage(Component.text("/raft give <Spieler> <Item-ID> [Anzahl] – Gibt Testmaterialien.", NamedTextColor.YELLOW));
-            sender.sendMessage(Component.text("Item-IDs: raft_plank, fresh_water, driftwood, plastic, scrap, seaweed oder Fisch-ID.", NamedTextColor.GRAY));
+            sender.sendMessage(Component.text("Item-IDs: raft_plank, fresh_water, driftwood, plastic, scrap, seaweed, drift_net oder Fisch-ID.", NamedTextColor.GRAY));
+        }
+        if (sender instanceof Player) {
+            sender.sendMessage(Component.text("Tipp: Rechtsklick mit dem Treibgut-Netz sammelt schwimmende Ressourcen ein.", NamedTextColor.GRAY));
         }
     }
 
@@ -123,8 +127,8 @@ public final class RaftCommand implements CommandExecutor, TabCompleter {
             return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
         }
         if (args.length == 3 && args[0].equalsIgnoreCase("give") && sender.hasPermission("raft.admin")) {
-            List<String> ids = new ArrayList<>(List.of("raft_plank", "fresh_water", "driftwood", "plastic", "scrap", "seaweed"));
-            plugin.fish().all().stream().map(FishCatalogEntry -> FishCatalogEntry.id()).forEach(ids::add);
+            List<String> ids = new ArrayList<>(List.of("raft_plank", "fresh_water", "driftwood", "plastic", "scrap", "seaweed", "drift_net"));
+            plugin.fish().all().stream().map(fish -> fish.id()).forEach(ids::add);
             return ids.stream().filter(value -> value.startsWith(args[2].toLowerCase(Locale.ROOT))).toList();
         }
         return List.of();

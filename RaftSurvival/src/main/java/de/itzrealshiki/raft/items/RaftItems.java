@@ -40,6 +40,11 @@ public final class RaftItems {
         if ("fresh_water".equalsIgnoreCase(id)) {
             return createFreshWater(amount);
         }
+        if ("drift_net".equalsIgnoreCase(id)) {
+            return createTagged(Material.FISHING_ROD, "drift_net", "Treibgut-Netz",
+                    "Rechtsklick, um schwimmendes Treibgut in deiner Nähe einzusammeln.",
+                    NamedTextColor.AQUA, 1);
+        }
 
         Resource resource = RESOURCES.get(id.toLowerCase());
         if (resource == null) {

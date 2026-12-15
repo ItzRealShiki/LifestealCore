@@ -19,5 +19,14 @@ survival:
 fishing:
   debris-chance-percent: 14
 
+salvage:
+  enabled: true
+  spawn-interval-seconds: 35
+  maximum-per-player: 5
+  minimum-radius: 8
+  maximum-radius: 19
+  collect-radius: 14
+  net-cooldown-seconds: 2
+
 messages:
   prefix: "&3[Raft] &7"
