@@ -1,5 +1,10 @@
 # FarmSimulator roadmap
 
+## 0.1.1 – Farming-only progression
+- [x] Disable the personal 2x2 crafting grid
+- [x] Disable crafting table / 3x3 workbench menus
+- [x] Block manufacturing station menus and placement
+
 ## 0.1.0 – First farming loop
 - [x] New plugin project separate from Raft gameplay
 - [x] First-join farmer profile and persistent Coins
