@@ -9,42 +9,46 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 import org.bukkit.persistence.PersistentDataType;
 
-import java.util.Comparator;
+import java.util.UUID;
 
 public final class StallManager {
     public static final String SHOP = "shop";
     public static final String SELL = "sell";
 
     private final FarmSimulatorPlugin plugin;
-    private World world;
-    private int floorY;
 
     public StallManager(FarmSimulatorPlugin plugin) {
         this.plugin = plugin;
     }
 
-    public void setup(World world) {
-        this.world = world;
+    public void setup(World world, UUID owner) {
         int groundY = world.getHighestBlockYAt(0, 0);
-        floorY = groundY + 1;
-        buildPlaza();
-        buildStall(-4, 0);
-        buildStall(4, 0);
-        ensureNpc(SHOP);
-        ensureNpc(SELL);
+        int floorY = groundY + 1;
+        buildPlaza(world, floorY);
+        buildStall(world, floorY, -4, 0);
+        buildStall(world, floorY, 4, 0);
+        ensureNpc(world, owner, SHOP, floorY, -4);
+        ensureNpc(world, owner, SELL, floorY, 4);
+
+        // A short path connects the market to the personal 5x5 field.
+        for (int x = 9; x <= 30; x++) {
+            for (int z = -1; z <= 1; z++) {
+                world.getBlockAt(x, floorY, z).setType(Material.COARSE_DIRT, false);
+            }
+        }
         world.setSpawnLocation(0, floorY + 1, 7);
     }
 
-    private void buildPlaza() {
+    private void buildPlaza(World world, int floorY) {
         for (int x = -9; x <= 9; x++) {
             for (int z = -7; z <= 9; z++) {
                 world.getBlockAt(x, floorY, z).setType(Material.SMOOTH_STONE, false);
             }
         }
-        // A simple path from the plaza towards the personal plots.
         for (int z = 10; z <= 16; z++) {
             for (int x = -1; x <= 1; x++) {
                 world.getBlockAt(x, floorY, z).setType(Material.SPRUCE_PLANKS, false);
@@ -54,7 +58,7 @@ public final class StallManager {
         world.getBlockAt(4, floorY + 1, 6).setType(Material.OAK_SIGN, false);
     }
 
-    private void buildStall(int centerX, int centerZ) {
+    private void buildStall(World world, int floorY, int centerX, int centerZ) {
         for (int x = centerX - 2; x <= centerX + 2; x++) {
             for (int z = centerZ - 2; z <= centerZ + 2; z++) {
                 world.getBlockAt(x, floorY, z).setType(Material.SPRUCE_PLANKS, false);
@@ -73,27 +77,26 @@ public final class StallManager {
 
         for (int x = centerX - 2; x <= centerX + 2; x++) {
             for (int z = centerZ - 2; z <= centerZ + 2; z++) {
-                Block roof = world.getBlockAt(x, floorY + 4, z);
-                roof.setType(Material.SPRUCE_SLAB, false);
+                world.getBlockAt(x, floorY + 4, z).setType(Material.SPRUCE_SLAB, false);
             }
         }
 
-        // Counter at the front; the villager stands just behind it.
         for (int x = centerX - 1; x <= centerX + 1; x++) {
             world.getBlockAt(x, floorY + 1, centerZ + 2).setType(Material.BARREL, false);
         }
         world.getBlockAt(centerX, floorY + 1, centerZ - 1).setType(Material.LANTERN, false);
     }
 
-    private void ensureNpc(String role) {
+    private void ensureNpc(World world, UUID owner, String role, int floorY, int centerX) {
         boolean exists = world.getEntities().stream()
                 .filter(entity -> entity instanceof Villager)
                 .map(entity -> (Villager) entity)
                 .anyMatch(villager -> role.equals(villager.getPersistentDataContainer()
-                        .get(plugin.npcRoleKey(), PersistentDataType.STRING)));
+                        .get(plugin.npcRoleKey(), PersistentDataType.STRING))
+                        && owner.toString().equals(villager.getPersistentDataContainer()
+                        .get(plugin.npcOwnerKey(), PersistentDataType.STRING)));
         if (exists) return;
 
-        int centerX = role.equals(SHOP) ? -4 : 4;
         Location location = new Location(world, centerX + 0.5, floorY + 1.0, 0.5);
         Villager villager = (Villager) world.spawnEntity(location, EntityType.VILLAGER);
         villager.setAI(false);
@@ -108,11 +111,17 @@ public final class StallManager {
                 role.equals(SHOP) ? NamedTextColor.GREEN : NamedTextColor.GOLD));
         villager.setCustomNameVisible(true);
         villager.getPersistentDataContainer().set(plugin.npcRoleKey(), PersistentDataType.STRING, role);
+        villager.getPersistentDataContainer().set(plugin.npcOwnerKey(), PersistentDataType.STRING, owner.toString());
     }
 
-    public void openInteraction(Entity entity, org.bukkit.entity.Player player) {
+    public void openInteraction(Entity entity, Player player) {
         if (!(entity instanceof Villager villager)) return;
-        String role = villager.getPersistentDataContainer().get(plugin.npcRoleKey(), PersistentDataType.STRING);
+        String owner = villager.getPersistentDataContainer()
+                .get(plugin.npcOwnerKey(), PersistentDataType.STRING);
+        if (!player.getUniqueId().toString().equals(owner)) return;
+
+        String role = villager.getPersistentDataContainer()
+                .get(plugin.npcRoleKey(), PersistentDataType.STRING);
         if (SHOP.equals(role)) {
             plugin.guis().openShop(player);
         } else if (SELL.equals(role)) {
