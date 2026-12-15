@@ -5,6 +5,8 @@ import de.itzrealshiki.farm.data.FarmerDataStore;
 import de.itzrealshiki.farm.gui.FarmGuiManager;
 import de.itzrealshiki.farm.items.FarmItemFactory;
 import de.itzrealshiki.farm.listener.FarmListener;
+import de.itzrealshiki.farm.manage.DiagnosticLog;
+import de.itzrealshiki.farm.manage.ManageManager;
 import de.itzrealshiki.farm.npc.StallManager;
 import de.itzrealshiki.farm.plot.PlotManager;
 import org.bukkit.Bukkit;
@@ -24,10 +26,13 @@ public final class FarmSimulatorPlugin extends JavaPlugin {
     private PlotManager plotManager;
     private FarmGuiManager guiManager;
     private StallManager stallManager;
+    private DiagnosticLog diagnosticLog;
+    private ManageManager manageManager;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        diagnosticLog = new DiagnosticLog(this);
         itemIdKey = new NamespacedKey(this, "farm_item");
         npcRoleKey = new NamespacedKey(this, "farm_npc_role");
 
@@ -69,14 +74,20 @@ public final class FarmSimulatorPlugin extends JavaPlugin {
         guiManager = new FarmGuiManager(this);
         stallManager = new StallManager(this);
         stallManager.setup(farmWorld);
+        manageManager = new ManageManager(this);
 
         getServer().getPluginManager().registerEvents(new FarmListener(this), this);
         getServer().getPluginManager().registerEvents(guiManager, this);
+        getServer().getPluginManager().registerEvents(manageManager, this);
 
         FarmCommand farmCommand = new FarmCommand(this);
         if (getCommand("farm") != null) {
             getCommand("farm").setExecutor(farmCommand);
             getCommand("farm").setTabCompleter(farmCommand);
+        }
+        if (getCommand("manage") != null) {
+            getCommand("manage").setExecutor(manageManager);
+            getCommand("manage").setTabCompleter(manageManager);
         }
 
         getLogger().info("FarmSimulator " + getDescription().getVersion()
@@ -87,6 +98,7 @@ public final class FarmSimulatorPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (farmerDataStore != null) farmerDataStore.save();
+        if (diagnosticLog != null) diagnosticLog.close();
     }
 
     public NamespacedKey itemIdKey() { return itemIdKey; }
@@ -97,6 +109,7 @@ public final class FarmSimulatorPlugin extends JavaPlugin {
     public PlotManager plots() { return plotManager; }
     public FarmGuiManager guis() { return guiManager; }
     public StallManager stalls() { return stallManager; }
+    public DiagnosticLog diagnostics() { return diagnosticLog; }
 
     public String currencyName() {
         return getConfig().getString("economy.currency-name", "Coins");
