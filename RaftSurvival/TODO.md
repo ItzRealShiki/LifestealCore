@@ -21,6 +21,12 @@
 - [x] Team invitations, shared raft coordinates and shared salvage
 - [x] Team build-area protection and persistent team membership
 
+## 0.3.1 – World and starter fixes
+- [x] Layered underwater seabed with sand, gravel, clay and mud
+- [x] Continuous unbreakable deepslate bottom layer instead of bedrock
+- [x] One-time reset of the plugin-owned ocean world and RaftSurvival progress
+- [x] One-time repair of empty starter barrels for existing players
+
 ## 0.4.x – Ocean life and exploration
 - [ ] More original fish families, size variants and seasonal catches
 - [ ] Floating points of interest and abandoned supply caches
