@@ -9,7 +9,7 @@ import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.WorldType;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.Leaves;
+import org.bukkit.block.data.type.Leaves;
 
 import java.util.Random;
 import java.util.UUID;
