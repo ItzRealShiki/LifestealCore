@@ -44,6 +44,10 @@ jobs:
           test -s "$PLUGIN_JAR"
           jar tf "$PLUGIN_JAR" | grep -q 'plugin.yml'
           jar tf "$PLUGIN_JAR" | grep -q 'DriftNetManager.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'CraftingManager.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'RaftTeamManager.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'WaterPurifierManager.class'
+          jar tf "$PLUGIN_JAR" | grep -q 'GrillManager.class'
           echo "Verified plugin JAR: $PLUGIN_JAR"
 
       - name: Upload plugin JAR
