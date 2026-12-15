@@ -11,7 +11,6 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 public final class RaftManager {
-
     private final RaftSurvivalPlugin plugin;
 
     public RaftManager(RaftSurvivalPlugin plugin) {
@@ -19,16 +18,11 @@ public final class RaftManager {
     }
 
     public void createStarterRaft(PlayerProfile profile) {
-        if (profile.hasStarted()) {
-            return;
-        }
-
+        if (profile.hasStarted()) return;
         World world = plugin.oceanWorld();
         int platformY = plugin.seaLevel() + 1;
         int size = Math.max(3, plugin.getConfig().getInt("raft.starter-size", 3));
-        if (size % 2 == 0) {
-            size++;
-        }
+        if (size % 2 == 0) size++;
         int radius = size / 2;
 
         for (int x = -radius; x <= radius; x++) {
@@ -46,7 +40,11 @@ public final class RaftManager {
                     plugin.items().createResource("raft_plank", plugin.getConfig().getInt("raft.starter-planks", 20)),
                     new ItemStack(Material.FISHING_ROD),
                     plugin.items().createResource("drift_net", 1),
-                    plugin.items().createFreshWater(plugin.getConfig().getInt("raft.starter-water", 3))
+                    plugin.items().createFreshWater(plugin.getConfig().getInt("raft.starter-water", 3)),
+                    new ItemStack(Material.GLASS_BOTTLE, 3),
+                    plugin.items().createResource("driftwood", 6),
+                    plugin.items().createResource("scrap", 4),
+                    plugin.items().createResource("plastic", 2)
             );
             barrel.update(true, false);
         }
@@ -57,29 +55,18 @@ public final class RaftManager {
     }
 
     public Location spawnLocation(PlayerProfile profile) {
-        return new Location(
-                plugin.oceanWorld(),
-                profile.getOriginX() + 0.5,
-                plugin.seaLevel() + 2.0,
-                profile.getOriginZ() + 0.5,
-                0.0f,
-                0.0f
-        );
+        return new Location(plugin.oceanWorld(), profile.getOriginX() + 0.5,
+                plugin.seaLevel() + 2.0, profile.getOriginZ() + 0.5, 0.0f, 0.0f);
     }
 
     public boolean isBuildLocationAllowed(PlayerProfile profile, Location location) {
-        if (location.getWorld() == null || !location.getWorld().equals(plugin.oceanWorld())) {
-            return false;
-        }
-
+        if (location.getWorld() == null || !location.getWorld().equals(plugin.oceanWorld())) return false;
         int dx = location.getBlockX() - profile.getOriginX();
         int dz = location.getBlockZ() - profile.getOriginZ();
         int radius = plugin.buildRadius();
         int minY = plugin.seaLevel() + 1;
         int maxY = minY + 32;
-
         return dx * dx + dz * dz <= radius * radius
-                && location.getBlockY() >= minY
-                && location.getBlockY() <= maxY;
+                && location.getBlockY() >= minY && location.getBlockY() <= maxY;
     }
 }
