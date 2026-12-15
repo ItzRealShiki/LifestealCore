@@ -52,7 +52,12 @@ public final class FarmerDataStore {
             return profile;
         }
 
-        int plotId = Math.max(0, section.getInt("plot-id", nextPlotId++));
+        int plotId;
+        if (section.contains("plot-id")) {
+            plotId = Math.max(0, section.getInt("plot-id"));
+        } else {
+            plotId = nextPlotId++;
+        }
         nextPlotId = Math.max(nextPlotId, plotId + 1);
         profile = new FarmerProfile(
                 uuid,
