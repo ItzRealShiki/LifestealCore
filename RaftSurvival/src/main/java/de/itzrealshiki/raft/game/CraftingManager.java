@@ -85,7 +85,7 @@ public final class CraftingManager {
     }
 
     public void handleClick(InventoryClickEvent event) {
-        if (!(event.getView().getTopInventory().getHolder(false) instanceof MenuHolder)) return;
+        if (!(event.getView().getTopInventory().getHolder() instanceof MenuHolder)) return;
         event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof Player player)) return;
         if (event.getClickedInventory() != event.getView().getTopInventory()) return;
