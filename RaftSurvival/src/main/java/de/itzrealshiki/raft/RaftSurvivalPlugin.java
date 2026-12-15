@@ -14,6 +14,8 @@ import de.itzrealshiki.raft.game.RaftTeamManager;
 import de.itzrealshiki.raft.game.WaterPurifierManager;
 import de.itzrealshiki.raft.items.RaftItems;
 import de.itzrealshiki.raft.listener.RaftListener;
+import de.itzrealshiki.raft.manage.DiagnosticLog;
+import de.itzrealshiki.raft.manage.ManageManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -22,6 +24,8 @@ import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
 
 public final class RaftSurvivalPlugin extends JavaPlugin {
     private ProfileStore profileStore;
@@ -33,17 +37,26 @@ public final class RaftSurvivalPlugin extends JavaPlugin {
     private CraftingManager craftingManager;
     private WaterPurifierManager waterPurifierManager;
     private GrillManager grillManager;
+    private DiagnosticLog diagnosticLog;
+    private ManageManager manageManager;
     private World oceanWorld;
     private long elapsedSeconds;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        diagnosticLog = new DiagnosticLog(this);
+
+        if (!prepareOneTimeReset()) {
+            getLogger().severe("RaftSurvival has been disabled until the one-time all-world reset is completed offline.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
 
         int seaLevel = getConfig().getInt("world.sea-level", 62);
         String worldName = getConfig().getString("world.name", "raft-ocean");
         if (!new OneTimeWorldReset(this).run(worldName)) {
-            getLogger().severe("RaftSurvival could not safely complete its one-time world reset. Disabling the plugin.");
+            getLogger().severe("RaftSurvival could not safely prepare the dedicated ocean world. Disabling the plugin.");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -59,6 +72,7 @@ public final class RaftSurvivalPlugin extends JavaPlugin {
         craftingManager = new CraftingManager(this);
         waterPurifierManager = new WaterPurifierManager(this);
         grillManager = new GrillManager(this);
+        manageManager = new ManageManager(this);
 
         WorldCreator creator = new WorldCreator(worldName);
         creator.environment(World.Environment.NORMAL);
@@ -76,21 +90,58 @@ public final class RaftSurvivalPlugin extends JavaPlugin {
         oceanWorld.getWorldBorder().setSize(1_000_000.0);
         oceanWorld.setSpawnLocation(0, seaLevel + 2, 0);
 
-        RaftCommand command = new RaftCommand(this);
+        RaftCommand raftCommand = new RaftCommand(this);
         if (getCommand("raft") != null) {
-            getCommand("raft").setExecutor(command);
-            getCommand("raft").setTabCompleter(command);
+            getCommand("raft").setExecutor(raftCommand);
+            getCommand("raft").setTabCompleter(raftCommand);
+        }
+        if (getCommand("manage") != null) {
+            getCommand("manage").setExecutor(manageManager);
+            getCommand("manage").setTabCompleter(manageManager);
         }
 
         getServer().getPluginManager().registerEvents(new RaftListener(this), this);
+        getServer().getPluginManager().registerEvents(manageManager, this);
         Bukkit.getScheduler().runTaskTimer(this, this::tickSurvival, 20L, 20L);
-        getLogger().info("RaftSurvival " + getDescription().getVersion() + " enabled. Ocean world: " + worldName);
+        diagnosticLog.info("RaftSurvival " + getDescription().getVersion()
+                + " enabled. Ocean world: " + worldName
+                + ". Management dashboard: /manage");
+    }
+
+    private boolean prepareOneTimeReset() {
+        File marker = new File(getDataFolder(), "all-worlds-reset-0.4.0.done");
+        try {
+            saveBundledResource("reset-all-worlds-once.bat");
+            saveBundledResource("reset-all-worlds-once.ps1");
+        } catch (IllegalArgumentException exception) {
+            getLogger().log(java.util.logging.Level.SEVERE, "Could not install the one-time reset helper scripts.", exception);
+            return false;
+        }
+
+        if (marker.isFile()) {
+            diagnosticLog.info("One-time all-world reset marker found; no further world folders will be deleted.");
+            return true;
+        }
+
+        getLogger().severe("ONE-TIME RESET REQUIRED: stop the server and run "
+                + new File(getDataFolder(), "reset-all-worlds-once.bat")
+                + ". It removes every recognized Minecraft world folder once, then the server recreates its default worlds.");
+        getLogger().severe("RaftSurvival will remain disabled until all-worlds-reset-0.4.0.done exists.");
+        return false;
+    }
+
+    private void saveBundledResource(String resourceName) {
+        File target = new File(getDataFolder(), resourceName);
+        if (!target.isFile()) {
+            saveResource(resourceName, false);
+        }
     }
 
     @Override
     public void onDisable() {
         if (profileStore != null) profileStore.save();
         if (teamManager != null) teamManager.save();
+        if (diagnosticLog != null) diagnosticLog.close();
     }
 
     private void tickSurvival() {
@@ -146,6 +197,8 @@ public final class RaftSurvivalPlugin extends JavaPlugin {
     public CraftingManager crafting() { return craftingManager; }
     public WaterPurifierManager purifier() { return waterPurifierManager; }
     public GrillManager grill() { return grillManager; }
+    public DiagnosticLog diagnostics() { return diagnosticLog; }
+    public ManageManager manage() { return manageManager; }
     public World oceanWorld() { return oceanWorld; }
     public int seaLevel() { return getConfig().getInt("world.sea-level", 62); }
     public int buildRadius() { return getConfig().getInt("raft.build-radius", 24); }
