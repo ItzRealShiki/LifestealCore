@@ -15,6 +15,9 @@ survival:
   thirst-damage-seconds: 10
   thirst-from-water: 35
   warning-thirst: 20
+  hunger-enabled: true
+  hunger-drain-seconds: 110
+  hunger-from-food: 35
 
 fishing:
   debris-chance-percent: 14
@@ -27,6 +30,10 @@ salvage:
   maximum-radius: 19
   collect-radius: 14
   net-cooldown-seconds: 2
+
+multiplayer:
+  maximum-members: 4
+  invite-expiry-seconds: 300
 
 messages:
   prefix: "&3[Raft] &7"
