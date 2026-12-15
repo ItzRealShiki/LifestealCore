@@ -1,5 +1,5 @@
 name: RaftSurvival
-version: '${project.version}'
+version: '0.3.0'
 main: de.itzrealshiki.raft.RaftSurvivalPlugin
 api-version: '26.2'
 author: ItzRealShiki
