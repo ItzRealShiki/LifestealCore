@@ -3,6 +3,7 @@ package de.itzrealshiki.farm.manage;
 import de.itzrealshiki.farm.FarmSimulatorPlugin;
 import de.itzrealshiki.farm.data.FarmerProfile;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
@@ -11,7 +12,6 @@ import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
-import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -27,11 +27,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 
-public final class ManageManager implements CommandExecutor, TabCompleter, Listener {
+public final class ManageManager implements CommandExecutor, Listener {
     private final FarmSimulatorPlugin plugin;
 
     public ManageManager(FarmSimulatorPlugin plugin) {
@@ -41,168 +40,68 @@ public final class ManageManager implements CommandExecutor, TabCompleter, Liste
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!sender.hasPermission("farm.admin")) {
-            sender.sendMessage(Component.text("You need farm.admin to use server management.", NamedTextColor.RED));
+            sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
+            return true;
+        }
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(Component.text("Use /manage in-game.", NamedTextColor.YELLOW));
             return true;
         }
 
-        if (args.length == 0) {
-            if (sender instanceof Player player) openHome(player);
-            else sendOverview(sender);
-            return true;
-        }
-
-        switch (args[0].toLowerCase(Locale.ROOT)) {
-            case "logs", "errors" -> sendLogs(sender);
-            case "save" -> saveAll(sender);
-            case "reload" -> {
-                plugin.reloadConfig();
-                sender.sendMessage(Component.text("FarmSimulator configuration reloaded.", NamedTextColor.GREEN));
-            }
-            case "worlds" -> sendWorlds(sender);
-            case "players" -> sendPlayers(sender);
-            case "plugins" -> sendPlugins(sender);
-            case "tp" -> {
-                if (!(sender instanceof Player player)) {
-                    sender.sendMessage("Only players can teleport.");
-                    return true;
-                }
-                if (args.length < 2) {
-                    player.sendMessage(Component.text("Usage: /manage tp <world>", NamedTextColor.YELLOW));
-                    return true;
-                }
-                World target = Bukkit.getWorld(args[1]);
-                if (target == null) {
-                    player.sendMessage(Component.text("That world is not currently loaded.", NamedTextColor.RED));
-                    return true;
-                }
-                player.teleport(target.getSpawnLocation());
-                player.sendMessage(Component.text("Teleported to " + target.getName() + ".", NamedTextColor.GREEN));
-            }
-            default -> sendHelp(sender);
-        }
+        // /manage is intentionally the only management command.
+        openHome(player);
         return true;
-    }
-
-    private void sendHelp(CommandSender sender) {
-        sender.sendMessage(Component.text("FarmSimulator Server Management - /manage", NamedTextColor.GOLD));
-        sender.sendMessage(Component.text("/manage - Open dashboard", NamedTextColor.GREEN));
-        sender.sendMessage(Component.text("/manage worlds - List loaded worlds", NamedTextColor.GREEN));
-        sender.sendMessage(Component.text("/manage players - List online players", NamedTextColor.GREEN));
-        sender.sendMessage(Component.text("/manage plugins - List installed plugins", NamedTextColor.GREEN));
-        sender.sendMessage(Component.text("/manage logs - Show recent errors and stack traces", NamedTextColor.GREEN));
-        sender.sendMessage(Component.text("/manage save - Save farmer data and loaded worlds", NamedTextColor.GREEN));
-        sender.sendMessage(Component.text("/manage reload - Reload FarmSimulator config", NamedTextColor.GREEN));
-        sender.sendMessage(Component.text("/manage tp <world> - Teleport to a loaded world", NamedTextColor.GREEN));
-    }
-
-    private void sendOverview(CommandSender sender) {
-        sender.sendMessage(Component.text("Server Overview", NamedTextColor.GOLD));
-        sender.sendMessage(Component.text("Online players: " + Bukkit.getOnlinePlayers().size()
-                + "/" + Bukkit.getMaxPlayers(), NamedTextColor.AQUA));
-        sender.sendMessage(Component.text("Loaded worlds: " + Bukkit.getWorlds().size(), NamedTextColor.AQUA));
-        sender.sendMessage(Component.text("Installed plugins: " + Bukkit.getPluginManager().getPlugins().length, NamedTextColor.AQUA));
-        sender.sendMessage(Component.text("Farm world: " + plugin.farmWorld().getName(), NamedTextColor.GRAY));
-        sender.sendMessage(Component.text("Farmer data: " + plugin.farmers().getFile(), NamedTextColor.GRAY));
-        sender.sendMessage(Component.text("Diagnostics: " + plugin.diagnostics().file(), NamedTextColor.GRAY));
-    }
-
-    private void sendWorlds(CommandSender sender) {
-        sender.sendMessage(Component.text("Loaded Worlds (" + Bukkit.getWorlds().size() + ")", NamedTextColor.GOLD));
-        for (World world : Bukkit.getWorlds()) {
-            sender.sendMessage(Component.text("- " + world.getName() + " | " + world.getEnvironment()
-                    + " | Players: " + world.getPlayers().size()
-                    + " | Chunks: " + world.getLoadedChunks().length, NamedTextColor.AQUA));
-        }
-    }
-
-    private void sendPlayers(CommandSender sender) {
-        sender.sendMessage(Component.text("Online Players (" + Bukkit.getOnlinePlayers().size() + ")", NamedTextColor.GOLD));
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            FarmerProfile profile = plugin.farmers().getOrCreate(player.getUniqueId());
-            sender.sendMessage(Component.text("- " + player.getName()
-                    + " | World: " + player.getWorld().getName()
-                    + " | Health: " + Math.round(player.getHealth())
-                    + " | Coins: " + profile.getCoins(), NamedTextColor.AQUA));
-        }
-    }
-
-    private void sendPlugins(CommandSender sender) {
-        sender.sendMessage(Component.text("Installed Plugins", NamedTextColor.GOLD));
-        for (Plugin installed : Bukkit.getPluginManager().getPlugins()) {
-            sender.sendMessage(Component.text("- " + installed.getName() + " "
-                    + installed.getDescription().getVersion()
-                    + (installed.isEnabled() ? " [ENABLED]" : " [DISABLED]"),
-                    installed.isEnabled() ? NamedTextColor.GREEN : NamedTextColor.RED));
-        }
-    }
-
-    private void sendLogs(CommandSender sender) {
-        sender.sendMessage(Component.text("FarmSimulator - Recent warnings and errors", NamedTextColor.GOLD));
-        sender.sendMessage(Component.text("File: " + plugin.diagnostics().file(), NamedTextColor.GRAY));
-        for (String line : plugin.diagnostics().tail(18)) {
-            String safe = line.length() > 240 ? line.substring(0, 237) + "..." : line;
-            sender.sendMessage(Component.text(safe,
-                    line.contains("SEVERE") || line.contains("Exception")
-                            ? NamedTextColor.RED : NamedTextColor.YELLOW));
-        }
-    }
-
-    private void saveAll(CommandSender sender) {
-        try {
-            plugin.farmers().save();
-            for (World world : Bukkit.getWorlds()) world.save();
-            sender.sendMessage(Component.text("Farmer data and all loaded worlds were saved.", NamedTextColor.GREEN));
-            plugin.diagnostics().info("Administrator " + sender.getName() + " saved farmer data and loaded worlds.");
-        } catch (RuntimeException exception) {
-            plugin.diagnostics().error("Could not save server data from /manage.", exception);
-            sender.sendMessage(Component.text("Saving failed. Check /manage logs.", NamedTextColor.RED));
-        }
     }
 
     public void openHome(Player player) {
         MenuHolder holder = new MenuHolder("home");
-        Inventory inventory = create(holder, 27, "FarmSimulator Management");
+        Inventory inventory = create(holder, 27, "Farm Management");
 
-        button(holder, 10, Material.BEACON, "Server Overview", List.of(
-                "Online: " + Bukkit.getOnlinePlayers().size() + "/" + Bukkit.getMaxPlayers(),
-                "Worlds: " + Bukkit.getWorlds().size(),
-                "Plugins: " + Bukkit.getPluginManager().getPlugins().length
-        ), this::showOverview);
-        button(holder, 12, Material.MAP, "Worlds", List.of("Inspect loaded worlds and player counts"), this::openWorlds);
-        button(holder, 14, Material.PLAYER_HEAD, "Players", List.of("Inspect online players and their Coins"), this::openPlayers);
-        button(holder, 16, Material.BOOKSHELF, "Plugins", List.of("Inspect installed plugins and versions"), this::openPlugins);
-        button(holder, 20, Material.REDSTONE, "Error Logs", List.of("Plugin diagnostics and Paper errors"), this::openLogs);
-        button(holder, 22, Material.CHEST, "Save All", List.of("Save farmer data and loaded worlds"), this::saveAll);
-        button(holder, 24, Material.WRITABLE_BOOK, "Reload Config", List.of("Reload only FarmSimulator config.yml"), p -> {
+        button(holder, 10, Material.BEACON, "Overview", List.of(), this::openOverview);
+        button(holder, 12, Material.MAP, "Worlds", List.of(), this::openWorlds);
+        button(holder, 14, Material.PLAYER_HEAD, "Players", List.of(), this::openPlayers);
+        button(holder, 16, Material.BOOKSHELF, "Plugins", List.of(), this::openPlugins);
+        button(holder, 20, Material.REDSTONE, "Logs", List.of(), this::openLogs);
+        button(holder, 22, Material.CHEST, "Save All", List.of(), this::saveAll);
+        button(holder, 24, Material.WRITABLE_BOOK, "Reload Config", List.of(), p -> {
             plugin.reloadConfig();
-            p.sendMessage(Component.text("FarmSimulator configuration reloaded.", NamedTextColor.GREEN));
+            p.sendActionBar(Component.text("Config reloaded.", NamedTextColor.GREEN));
             openHome(p);
         });
 
         player.openInventory(inventory);
     }
 
-    private void showOverview(Player player) {
-        sendOverview(player);
+    private void openOverview(Player player) {
+        MenuHolder holder = new MenuHolder("overview");
+        Inventory inventory = create(holder, 27, "Server Overview");
+        button(holder, 11, Material.PLAYER_HEAD,
+                "Players: " + Bukkit.getOnlinePlayers().size() + "/" + Bukkit.getMaxPlayers(),
+                List.of(), p -> openPlayers(p));
+        button(holder, 13, Material.MAP, "Loaded Worlds: " + Bukkit.getWorlds().size(),
+                List.of(), p -> openWorlds(p));
+        button(holder, 15, Material.BOOKSHELF,
+                "Plugins: " + Bukkit.getPluginManager().getPlugins().length,
+                List.of(), p -> openPlugins(p));
+        button(holder, 22, Material.ARROW, "Back", List.of(), this::openHome);
+        player.openInventory(inventory);
     }
 
     private void openWorlds(Player player) {
         MenuHolder holder = new MenuHolder("worlds");
-        Inventory inventory = create(holder, 54, "Manage - Worlds");
+        Inventory inventory = create(holder, 54, "Loaded Worlds");
         List<World> worlds = new ArrayList<>(Bukkit.getWorlds());
         worlds.sort(Comparator.comparing(World::getName, String.CASE_INSENSITIVE_ORDER));
+
         for (int i = 0; i < Math.min(36, worlds.size()); i++) {
             World world = worlds.get(i);
             button(holder, i, Material.MAP, world.getName(), List.of(
-                    "Environment: " + world.getEnvironment(),
+                    world.getEnvironment().name(),
                     "Players: " + world.getPlayers().size(),
-                    "Loaded chunks: " + world.getLoadedChunks().length,
-                    "Spawn: " + world.getSpawnLocation().getBlockX() + ", "
-                            + world.getSpawnLocation().getBlockY() + ", " + world.getSpawnLocation().getBlockZ(),
-                    "Click to teleport to this world."
+                    "Chunks: " + world.getLoadedChunks().length
             ), p -> {
                 p.teleport(world.getSpawnLocation());
-                p.sendMessage(Component.text("Teleported to " + world.getName() + ".", NamedTextColor.GREEN));
+                p.closeInventory();
             });
         }
         addFooter(holder);
@@ -211,42 +110,49 @@ public final class ManageManager implements CommandExecutor, TabCompleter, Liste
 
     private void openPlayers(Player player) {
         MenuHolder holder = new MenuHolder("players");
-        Inventory inventory = create(holder, 54, "Manage - Players");
+        Inventory inventory = create(holder, 54, "Online Players");
         List<Player> players = new ArrayList<>(Bukkit.getOnlinePlayers());
         players.sort(Comparator.comparing(Player::getName, String.CASE_INSENSITIVE_ORDER));
+
         for (int i = 0; i < Math.min(36, players.size()); i++) {
             Player target = players.get(i);
             FarmerProfile profile = plugin.farmers().getOrCreate(target.getUniqueId());
             button(holder, i, Material.PLAYER_HEAD, target.getName(), List.of(
                     "World: " + target.getWorld().getName(),
-                    "Health: " + Math.round(target.getHealth()),
-                    "Minecraft hunger: " + target.getFoodLevel(),
-                    "Farm Coins: " + profile.getCoins(),
-                    "UUID: " + target.getUniqueId()
-            ), p -> p.sendMessage(Component.text(target.getName()
-                    + " | " + target.getWorld().getName()
-                    + " | " + profile.getCoins() + " Coins", NamedTextColor.AQUA)));
+                    "Coins: " + profile.getCoins()
+            ), p -> openPlayerDetails(p, target));
         }
         addFooter(holder);
         player.openInventory(inventory);
     }
 
+    private void openPlayerDetails(Player viewer, Player target) {
+        MenuHolder holder = new MenuHolder("player_details");
+        Inventory inventory = create(holder, 27, target.getName());
+        FarmerProfile profile = plugin.farmers().getOrCreate(target.getUniqueId());
+        button(holder, 11, Material.PLAYER_HEAD, target.getName(), List.of(), p -> { });
+        button(holder, 13, Material.MAP, target.getWorld().getName(), List.of(), p -> {
+            p.teleport(target.getLocation());
+            p.closeInventory();
+        });
+        button(holder, 15, Material.GOLD_INGOT, profile.getCoins() + " Coins", List.of(), p -> { });
+        button(holder, 22, Material.ARROW, "Back", List.of(), this::openPlayers);
+        viewer.openInventory(inventory);
+    }
+
     private void openPlugins(Player player) {
         MenuHolder holder = new MenuHolder("plugins");
-        Inventory inventory = create(holder, 54, "Manage - Plugins");
+        Inventory inventory = create(holder, 54, "Installed Plugins");
         Plugin[] installed = Bukkit.getPluginManager().getPlugins();
+
         for (int i = 0; i < Math.min(36, installed.length); i++) {
             Plugin current = installed[i];
             Material icon = current.isEnabled()
                     ? Material.LIME_STAINED_GLASS_PANE : Material.RED_STAINED_GLASS_PANE;
             button(holder, i, icon, current.getName(), List.of(
-                    "Version: " + current.getDescription().getVersion(),
-                    "Status: " + (current.isEnabled() ? "Enabled" : "Disabled"),
-                    "Main class: " + current.getDescription().getMain()
-            ), p -> p.sendMessage(Component.text(current.getName() + " "
-                    + current.getDescription().getVersion()
-                    + (current.isEnabled() ? " [ENABLED]" : " [DISABLED]"),
-                    current.isEnabled() ? NamedTextColor.GREEN : NamedTextColor.RED)));
+                    current.getDescription().getVersion(),
+                    current.isEnabled() ? "Enabled" : "Disabled"
+            ), p -> { });
         }
         addFooter(holder);
         player.openInventory(inventory);
@@ -254,29 +160,51 @@ public final class ManageManager implements CommandExecutor, TabCompleter, Liste
 
     private void openLogs(Player player) {
         MenuHolder holder = new MenuHolder("logs");
-        Inventory inventory = create(holder, 54, "Manage - Error Logs");
+        Inventory inventory = create(holder, 54, "Server Logs");
         List<String> lines = plugin.diagnostics().tail(36);
+
         for (int i = 0; i < Math.min(36, lines.size()); i++) {
             String line = lines.get(i);
             String compact = line.replace('\n', ' ').replace('\r', ' ');
             String title = compact.length() > 45 ? compact.substring(0, 42) + "..." : compact;
-            button(holder, i, line.contains("SEVERE") || line.contains("Exception")
-                            ? Material.REDSTONE_BLOCK : Material.PAPER,
-                    title, List.of("Click to print the full line to chat."),
-                    p -> p.sendMessage(Component.text(line,
-                            line.contains("SEVERE") || line.contains("Exception")
-                                    ? NamedTextColor.RED : NamedTextColor.YELLOW)));
+            Material icon = line.contains("SEVERE") || line.contains("Exception")
+                    ? Material.REDSTONE_BLOCK : Material.PAPER;
+            button(holder, i, icon, title, List.of(),
+                    p -> sendCopyPrompt(p, line));
         }
-        button(holder, 45, Material.BOOK, "Diagnostics File", List.of(plugin.diagnostics().file().toString()),
-                p -> p.sendMessage(Component.text("Diagnostics: " + plugin.diagnostics().file(), NamedTextColor.AQUA)));
+
+        button(holder, 45, Material.WRITABLE_BOOK, "Copy Logs", List.of(),
+                p -> sendCopyPrompt(p, String.join("\n", plugin.diagnostics().tail(200))));
         addFooter(holder);
         player.openInventory(inventory);
     }
 
+    private void sendCopyPrompt(Player player, String content) {
+        Component prompt = Component.text("Logs: ", NamedTextColor.GRAY)
+                .append(Component.text("[Click to copy]", NamedTextColor.GREEN)
+                        .clickEvent(ClickEvent.copyToClipboard(content)));
+        player.sendMessage(prompt);
+    }
+
+    private void saveAll(Player player) {
+        try {
+            plugin.farmers().save();
+            for (World world : Bukkit.getWorlds()) world.save();
+            plugin.diagnostics().info("Administrator " + player.getName() + " saved farmer data and loaded worlds.");
+            player.sendActionBar(Component.text("Saved.", NamedTextColor.GREEN));
+            openHome(player);
+        } catch (RuntimeException exception) {
+            plugin.diagnostics().error("Could not save server data from the management GUI.", exception);
+            player.sendActionBar(Component.text("Save failed.", NamedTextColor.RED));
+            openLogs(player);
+        }
+    }
+
     private void addFooter(MenuHolder holder) {
-        button(holder, 49, Material.ARROW, "Back", List.of("Return to management dashboard"), this::openHome);
-        button(holder, 53, Material.SUNFLOWER, "Refresh", List.of("Refresh this page"), p -> {
+        button(holder, 49, Material.ARROW, "Back", List.of(), this::openHome);
+        button(holder, 53, Material.SUNFLOWER, "Refresh", List.of(), p -> {
             switch (holder.page) {
+                case "overview" -> openOverview(p);
                 case "worlds" -> openWorlds(p);
                 case "players" -> openPlayers(p);
                 case "plugins" -> openPlugins(p);
@@ -303,7 +231,8 @@ public final class ManageManager implements CommandExecutor, TabCompleter, Liste
             lore.add(Component.text(line, NamedTextColor.GRAY)
                     .decoration(TextDecoration.ITALIC, false));
         }
-        meta.lore(lore);
+        if (lore.isEmpty()) meta.lore(null);
+        else meta.lore(lore);
         stack.setItemMeta(meta);
         holder.inventory.setItem(slot, stack);
         holder.actions.put(slot, action);
@@ -315,13 +244,14 @@ public final class ManageManager implements CommandExecutor, TabCompleter, Liste
         event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof Player player)) return;
         if (event.getClickedInventory() != event.getView().getTopInventory()) return;
+
         Consumer<Player> action = holder.actions.get(event.getRawSlot());
         if (action == null) return;
         try {
             action.accept(player);
         } catch (RuntimeException exception) {
-            plugin.diagnostics().error("Manage dashboard action failed on page " + holder.page, exception);
-            player.sendMessage(Component.text("That action failed. Check /manage logs.", NamedTextColor.RED));
+            plugin.diagnostics().error("Manage GUI action failed on page " + holder.page, exception);
+            player.sendActionBar(Component.text("Action failed.", NamedTextColor.RED));
         }
     }
 
@@ -330,16 +260,6 @@ public final class ManageManager implements CommandExecutor, TabCompleter, Liste
         if (event.getView().getTopInventory().getHolder() instanceof MenuHolder) {
             event.setCancelled(true);
         }
-    }
-
-    @Override
-    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (!sender.hasPermission("farm.admin")) return List.of();
-        if (args.length == 1) return List.of("logs", "save", "reload", "worlds", "players", "plugins", "tp");
-        if (args.length == 2 && args[0].equalsIgnoreCase("tp")) {
-            return Bukkit.getWorlds().stream().map(World::getName).toList();
-        }
-        return List.of();
     }
 
     private static final class MenuHolder implements InventoryHolder {
