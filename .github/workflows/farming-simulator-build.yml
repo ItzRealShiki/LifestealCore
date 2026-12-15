@@ -42,7 +42,7 @@ jobs:
           test -n "$PLUGIN_JAR"
           test -s "$PLUGIN_JAR"
           jar tf "$PLUGIN_JAR" | grep -q 'plugin.yml'
-          unzip -p "$PLUGIN_JAR" plugin.yml | grep -q "^version: '0.1.0'$"
+          unzip -p "$PLUGIN_JAR" plugin.yml | grep -q "^version: '0.1.1'$"
           jar tf "$PLUGIN_JAR" | grep -q 'FarmSimulatorPlugin.class'
           jar tf "$PLUGIN_JAR" | grep -q 'PlotManager.class'
           jar tf "$PLUGIN_JAR" | grep -q 'StallManager.class'
