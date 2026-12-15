@@ -10,6 +10,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.LinkedHashMap;
@@ -93,6 +94,12 @@ public final class CraftingManager {
         if (id == null) return;
         craft(player, id);
         open(player);
+    }
+
+    public void handleDrag(InventoryDragEvent event) {
+        if (event.getView().getTopInventory().getHolder() instanceof MenuHolder) {
+            event.setCancelled(true);
+        }
     }
 
     private void craft(Player player, String id) {
