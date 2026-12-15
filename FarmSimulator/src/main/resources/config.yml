@@ -1,10 +1,6 @@
 world:
-  name: farm-world
-  plot-size: 5
-  plot-spacing: 16
-  plot-start-x: 128
-  plot-start-z: 128
-  plot-columns: 8
+  personal-plot-x: 32
+  personal-plot-z: 0
 
 economy:
   starting-balance: 100
@@ -15,7 +11,11 @@ shop:
   white-seed-pack-price: 20
 
 sell:
-  wheat-price: 5
+  crops:
+    WHEAT: 5
+    CARROT: 4
+    POTATO: 4
+    BEETROOT: 6
 
 tutorial:
   auto-open-on-first-join: true
