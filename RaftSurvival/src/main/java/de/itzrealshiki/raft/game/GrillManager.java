@@ -60,10 +60,11 @@ public final class GrillManager {
         tile.getPersistentDataContainer().set(processingKey, PersistentDataType.BYTE, (byte) 1);
         tile.update(true, false);
 
-        Location outputLocation = block.getLocation().add(0.5, 1.0, 0.5);
+        Location stationLocation = block.getLocation();
+        Location outputLocation = stationLocation.clone().add(0.5, 1.0, 0.5);
         player.sendMessage(Component.text("Dein Fisch wird gegrillt ... (4 Sekunden)", NamedTextColor.AQUA));
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            Block current = outputLocation.getBlock();
+            Block current = stationLocation.getBlock();
             if (current.getType() == Material.SMOKER && current.getState() instanceof TileState currentTile) {
                 currentTile.getPersistentDataContainer().set(processingKey, PersistentDataType.BYTE, (byte) 0);
                 currentTile.update(true, false);
