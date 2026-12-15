@@ -40,7 +40,8 @@ public final class ProfileStore {
                     data.getInt(path + ".thirst", 100),
                     data.getInt(path + ".hunger", 100),
                     data.getInt(path + ".raft-blocks", 0),
-                    data.getBoolean(path + ".started", false)
+                    data.getBoolean(path + ".started", false),
+                    data.getBoolean(path + ".starter-supplies-checked", false)
             );
         } else {
             int index = data.getInt("meta.next-index", 0);
@@ -48,7 +49,7 @@ public final class ProfileStore {
             int columns = 64;
             int originX = (index % columns) * spacing;
             int originZ = (index / columns) * spacing;
-            profile = new PlayerProfile(originX, originZ, 100, 100, 0, false);
+            profile = new PlayerProfile(originX, originZ, 100, 100, 0, false, false);
             data.set("meta.next-index", index + 1);
         }
         cache.put(uuid, profile);
@@ -66,6 +67,7 @@ public final class ProfileStore {
             data.set(path + ".hunger", profile.getHunger());
             data.set(path + ".raft-blocks", profile.getRaftBlocks());
             data.set(path + ".started", profile.hasStarted());
+            data.set(path + ".starter-supplies-checked", profile.hasStarterSuppliesChecked());
         }
         try {
             data.save(file);
