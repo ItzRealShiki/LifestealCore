@@ -58,10 +58,11 @@ public final class WaterPurifierManager {
         tile.getPersistentDataContainer().set(processingKey, PersistentDataType.BYTE, (byte) 1);
         tile.update(true, false);
 
-        Location outputLocation = block.getLocation().add(0.5, 1.0, 0.5);
+        Location stationLocation = block.getLocation();
+        Location outputLocation = stationLocation.clone().add(0.5, 1.0, 0.5);
         player.sendMessage(Component.text("Salzwasser wird gereinigt ... (5 Sekunden)", NamedTextColor.AQUA));
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            Block current = outputLocation.getBlock();
+            Block current = stationLocation.getBlock();
             if (current.getType() == Material.BLAST_FURNACE && current.getState() instanceof TileState currentTile) {
                 currentTile.getPersistentDataContainer().set(processingKey, PersistentDataType.BYTE, (byte) 0);
                 currentTile.update(true, false);
