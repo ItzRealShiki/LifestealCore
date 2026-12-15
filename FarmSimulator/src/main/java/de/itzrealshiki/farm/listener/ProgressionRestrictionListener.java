@@ -53,8 +53,9 @@ public final class ProgressionRestrictionListener implements Listener {
         if (event.getView().getType() != InventoryType.CRAFTING) return;
 
         int rawSlot = event.getRawSlot();
-        int topSize = event.getView().getTopInventory().getSize();
-        if (rawSlot < 0 || rawSlot >= topSize) return;
+        // The personal crafting view uses raw slots 0 (result) and 1-4 (inputs).
+        // Keep this range explicit so the rest of the player's inventory is unaffected.
+        if (rawSlot < 0 || rawSlot > 4) return;
 
         // Slot 0 is the result. Slots 1-4 are the personal 2x2 input grid.
         if (rawSlot == 0) {
@@ -77,9 +78,8 @@ public final class ProgressionRestrictionListener implements Listener {
     public void onPlayerInventoryCraftingDrag(InventoryDragEvent event) {
         if (event.getView().getType() != InventoryType.CRAFTING) return;
 
-        int topSize = event.getView().getTopInventory().getSize();
         for (int rawSlot : event.getRawSlots()) {
-            if (rawSlot >= 0 && rawSlot < topSize) {
+            if (rawSlot >= 0 && rawSlot <= 4) {
                 // Dragging into any personal crafting slot or the result is blocked.
                 event.setCancelled(true);
                 return;
